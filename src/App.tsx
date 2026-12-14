@@ -40,21 +40,25 @@ type Result = {
 const SETUP_KEY = "which-card-setup";
 const PAYMENTS_KEY = "which-card-payments";
 
+// Plain-language reward goals. "Money back" comes first and is the default: most people
+// don't plan to spend points on flights, and every kind of points here mostly ends up as Avios.
 const goals: { id: Goal; title: string; description: string }[] = [
   {
-    id: "value",
-    title: "Most value",
-    description: "Compare points and cashback in pounds to get the highest overall return.",
+    id: "cash",
+    title: "Money back",
+    description:
+      "Cash off your shopping, bills and travel. Best if you're not planning to use points for flights.",
   },
   {
-    id: "cash",
-    title: "Cash only",
-    description: "Prioritise simple cashback and ignore the potential value of reward points.",
+    id: "value",
+    title: "Money or points, whichever is worth more",
+    description: "Points can be swapped for flights and hotels. We count them at about 1p each.",
   },
   {
     id: "points",
-    title: "Collect one kind of points",
-    description: "Focus your everyday spending on building one useful rewards balance.",
+    title: "I'm saving up for flights",
+    description:
+      "We'll favour cards that earn Avios (British Airways points), or points that turn into them.",
   },
 ];
 
@@ -168,9 +172,9 @@ function GoalScreen({
     <Shell step={1}>
       <section className="screen goal-screen">
         <div className="eyebrow">Set up your wallet</div>
-        <h1>What are your rewards for?</h1>
+        <h1>What do you want back from your cards?</h1>
         <p className="intro">
-          Tell us what matters most, so every recommendation fits the way you collect.
+          Whatever you pick, we still find the best card for each thing you buy. You can change this any time.
         </p>
         <div className="goal-grid" role="radiogroup" aria-label="Rewards preference">
           {goals.map((goal, index) => (
@@ -648,7 +652,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>(storedSetup ? "finder" : "goal");
   const [hasSavedSetup, setHasSavedSetup] = useState(Boolean(storedSetup));
   const [setup, setSetup] = useState<Setup>(
-    storedSetup ?? { goal: "value", cards: [], revolut: "none" },
+    storedSetup ?? { goal: "cash", cards: [], revolut: "none" },
   );
   const [payment, setPayment] = useState<PaymentInput | null>(null);
   const [recent, setRecent] = useState<string[]>(loadRecent);
