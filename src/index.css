@@ -617,7 +617,17 @@ select {
 
 .suggestions small {
   color: #758078;
-  text-transform: capitalize;
+}
+
+.field-hint,
+.field-error {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: #a8b1aa;
+}
+
+.field-error {
+  color: #ff8a80;
 }
 
 .recent-row {

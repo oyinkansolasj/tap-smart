@@ -1,14 +1,15 @@
 // Loads the card catalogue and the user's saved setup, then shows the screens:
 // no cards saved yet -> setup (goal, then cards); otherwise -> "where are you paying?" -> results.
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { CatalogueContext } from "./catalogueContext.ts";
 import { CardsScreen } from "./components/CardsScreen.tsx";
+import { FinderScreen, type PurchaseRequest } from "./components/FinderScreen.tsx";
 import { GoalScreen } from "./components/GoalScreen.tsx";
 import { Icon, Shell } from "./components/Shell.tsx";
 import { fetchCatalogue } from "./catalogue.ts";
-import { getPreferences, listCards, saveSetup } from "./db/db.ts";
-import type { Catalogue, UserPreferences } from "./engine/types.ts";
+import { getPreferences, listCards, recentShopIds, saveSetup } from "./db/db.ts";
+import type { Catalogue, Category as CatalogueCategory, Shop, UserPreferences } from "./engine/types.ts";
 import { choiceFor, goalFor, type GoalChoice } from "./goals.ts";
 
 type Screen = "goal" | "cards" | "finder" | "results";
@@ -50,20 +51,6 @@ type Result = {
   color: string;
 };
 
-const PAYMENTS_KEY = "which-card-payments";
-
-const merchants: { name: string; category: Category }[] = [
-  { name: "Tesco", category: "groceries" },
-  { name: "Sainsbury’s", category: "groceries" },
-  { name: "Waitrose", category: "groceries" },
-  { name: "M&S", category: "groceries" },
-  { name: "Amazon", category: "general" },
-  { name: "British Airways", category: "travel" },
-  { name: "Uber", category: "transport" },
-  { name: "Pret A Manger", category: "dining" },
-  { name: "Deliveroo", category: "dining" },
-];
-
 const cardNames: Record<Exclude<CardId, "revolut">, string> = {
   "ba-amex": "BA Amex",
   "amex-cashback": "Amex Platinum Cashback Everyday",
@@ -83,159 +70,6 @@ const rewardRates: Record<
   "natwest-account": { base: 0.01, foreignFee: 0, categories: { dining: 0.015 } },
   revolut: { base: 0.004, foreignFee: 0, categories: { travel: 0.006 } },
 };
-
-function FinderScreen({
-  recent,
-  onSetup,
-  onFind,
-}: {
-  recent: string[];
-  onSetup: () => void;
-  onFind: (input: PaymentInput) => void;
-}) {
-  const [merchant, setMerchant] = useState("");
-  const [category, setCategory] = useState<Category | "">("");
-  const [amount, setAmount] = useState("");
-  const [foreign, setForeign] = useState(false);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-
-  const suggestions = merchants
-    .filter((item) => item.name.toLowerCase().includes(merchant.trim().toLowerCase()))
-    .slice(0, 4);
-  const valid = Boolean((merchant.trim() || category) && Number(amount) > 0);
-
-  const chooseMerchant = (name: string) => {
-    const match = merchants.find((item) => item.name === name);
-    setMerchant(name);
-    if (match) setCategory(match.category);
-    setShowSuggestions(false);
-  };
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!valid) return;
-    const matchedCategory = merchants.find(
-      (item) => item.name.toLowerCase() === merchant.trim().toLowerCase(),
-    )?.category;
-    onFind({
-      merchant: merchant.trim() || "Category purchase",
-      category: category || matchedCategory || "general",
-      amount: Number(amount),
-      foreign,
-    });
-  };
-
-  return (
-    <Shell>
-      <section className="screen finder-screen">
-        <div className="finder-heading">
-          <div className="eyebrow">Make every payment count</div>
-          <h1>Which card?</h1>
-          <p className="intro">See which card in your wallet gives you the most back.</p>
-        </div>
-        <form className="finder-card" onSubmit={submit}>
-          <div className="field search-field">
-            <label htmlFor="merchant">Where are you paying?</label>
-            <div className="input-wrap">
-              <Icon name="search" size={19} />
-              <input
-                id="merchant"
-                value={merchant}
-                onChange={(event) => {
-                  setMerchant(event.target.value);
-                  setShowSuggestions(true);
-                }}
-                onFocus={() => setShowSuggestions(true)}
-                placeholder="Search for a shop"
-                autoComplete="off"
-              />
-            </div>
-            {showSuggestions && merchant && suggestions.length > 0 && (
-              <div className="suggestions">
-                {suggestions.map((item) => (
-                  <button type="button" key={item.name} onClick={() => chooseMerchant(item.name)}>
-                    <span>{item.name}</span>
-                    <small>{item.category}</small>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          {recent.length > 0 && (
-            <div className="recent-row">
-              <span>Recent</span>
-              {recent.slice(0, 3).map((item) => (
-                <button type="button" key={item} onClick={() => chooseMerchant(item)}>
-                  {item}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="divider">
-            <span>Not listed? Choose a category</span>
-          </div>
-          <div className="two-fields">
-            <div className="field">
-              <label htmlFor="category">Category</label>
-              <div className="select-wrap">
-                <select
-                  id="category"
-                  value={category}
-                  onChange={(event) => setCategory(event.target.value as Category)}
-                >
-                  <option value="">Select category</option>
-                  <option value="groceries">Groceries</option>
-                  <option value="dining">Dining</option>
-                  <option value="travel">Travel</option>
-                  <option value="transport">Transport</option>
-                  <option value="general">Everything else</option>
-                </select>
-                <Icon name="chevron" size={16} />
-              </div>
-            </div>
-            <div className="field">
-              <label htmlFor="amount">Amount</label>
-              <div className="amount-wrap">
-                <span>£</span>
-                <input
-                  id="amount"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                  placeholder="0.00"
-                />
-              </div>
-            </div>
-          </div>
-          <label className="foreign-choice">
-            <input
-              type="checkbox"
-              checked={foreign}
-              onChange={(e) => setForeign(e.target.checked)}
-            />
-            <span className="control checkbox">{foreign && <Icon name="check" size={12} />}</span>
-            <span className="foreign-icon">
-              <Icon name="globe" size={18} />
-            </span>
-            <span>
-              <strong>Paying in a foreign currency</strong>
-              <small>We’ll include any foreign transaction fees.</small>
-            </span>
-          </label>
-          <button className="primary-button find-button" disabled={!valid}>
-            Find best card <Icon name="arrow" size={18} />
-          </button>
-        </form>
-        <button className="setup-link" onClick={onSetup}>
-          <Icon name="card" size={16} /> Update card setup
-        </button>
-      </section>
-    </Shell>
-  );
-}
 
 function ResultsScreen({
   payment,
@@ -376,17 +210,6 @@ function buildResults(setup: Setup, payment: PaymentInput): Result[] {
     .sort((a, b) => b.reward - a.reward);
 }
 
-function loadRecent(): string[] {
-  try {
-    const value = localStorage.getItem(PAYMENTS_KEY);
-    if (!value) return [];
-    const payments = JSON.parse(value) as { merchant: string }[];
-    return [...new Set(payments.map((payment) => payment.merchant))];
-  } catch {
-    return [];
-  }
-}
-
 // TEMPORARY until step 3c: the mock-up's ids for the catalogue's cards.
 const MOCK_IDS: Record<string, Exclude<CardId, "revolut">> = {
   "amex-british-airways": "ba-amex",
@@ -402,6 +225,32 @@ function mockSetup(walletIds: string[], goal: GoalChoice): Setup {
     goal: goal === "flights" ? "points" : goal,
     cards: walletIds.flatMap((id) => (MOCK_IDS[id] ? [MOCK_IDS[id]] : [])),
     revolut: (plan as RevolutPlan | undefined) ?? "none",
+  };
+}
+
+// TEMPORARY until step 3c: the mock-up's 5 categories for the catalogue's 13.
+const MOCK_CATEGORIES: Record<CatalogueCategory, Category> = {
+  supermarket: "groceries",
+  supermarket_petrol: "transport",
+  fuel: "transport",
+  public_transport: "transport",
+  taxi_rideshare: "transport",
+  flights: "travel",
+  hotels: "travel",
+  travel_other: "travel",
+  online_shopping: "general",
+  dining: "dining",
+  entertainment: "general",
+  bills_utilities: "general",
+  other: "general",
+};
+
+function mockPayment(request: PurchaseRequest): PaymentInput {
+  return {
+    merchant: request.label,
+    category: MOCK_CATEGORIES[request.category],
+    amount: request.amountPence / 100,
+    foreign: request.foreign,
   };
 }
 
@@ -422,18 +271,20 @@ export default function App() {
   const [draft, setDraft] = useState<Draft>({ goal: "cash", walletIds: [] });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [payment, setPayment] = useState<PaymentInput | null>(null);
-  const [recent, setRecent] = useState<string[]>(loadRecent);
+  const [request, setRequest] = useState<PurchaseRequest | null>(null);
+  // Shops the user has paid at, most recent first.
+  const [recentShops, setRecentShops] = useState<Shop[]>([]);
 
   useEffect(() => {
     document.title = "Which card?";
     let cancelled = false;
-    Promise.all([fetchCatalogue(), listCards(), getPreferences()])
-      .then(([catalogue, cards, preferences]) => {
+    Promise.all([fetchCatalogue(), listCards(), getPreferences(), recentShopIds()])
+      .then(([catalogue, cards, preferences, shopIds]) => {
         if (cancelled) return;
         // Ignore saved cards that are no longer in the catalogue, so ranking never sees an unknown card.
         const walletIds = cards.map((c) => c.cardId).filter((id) => catalogue.cards.some((c) => c.id === id));
         setState({ status: "ready", saved: { catalogue, walletIds, preferences } });
+        setRecentShops(shopIds.flatMap((id) => catalogue.shops.filter((shop) => shop.id === id)));
         setDraft({ goal: choiceFor(preferences.goal), walletIds });
         setScreen(walletIds.length > 0 ? "finder" : "goal");
       })
@@ -501,18 +352,6 @@ export default function App() {
       setSaving(false);
     }
   };
-  const recordPayment = (result: Result) => {
-    if (!payment) return;
-    const stored = localStorage.getItem(PAYMENTS_KEY);
-    const payments = stored ? JSON.parse(stored) : [];
-    const next = [
-      { ...payment, card: result.id, date: new Date().toISOString() },
-      ...payments,
-    ].slice(0, 20);
-    localStorage.setItem(PAYMENTS_KEY, JSON.stringify(next));
-    setRecent([...new Set(next.map((item: { merchant: string }) => item.merchant))]);
-  };
-
   let page;
   if (screen === "goal") {
     page = (
@@ -538,22 +377,24 @@ export default function App() {
         error={saveError}
       />
     );
-  } else if (screen === "results" && payment) {
+  } else if (screen === "results" && request) {
     page = (
       <ResultsScreen
-        payment={payment}
-        results={buildResults(mockSetup(saved.walletIds, choiceFor(saved.preferences.goal)), payment)}
+        payment={mockPayment(request)}
+        results={buildResults(mockSetup(saved.walletIds, choiceFor(saved.preferences.goal)), mockPayment(request))}
         onBack={() => setScreen("finder")}
-        onPaid={recordPayment}
+        // TEMPORARY until step 3c, which saves the purchase to the device (and so fills in Recent).
+        onPaid={() => {}}
       />
     );
   } else {
     page = (
       <FinderScreen
-        recent={recent}
+        shops={saved.catalogue.shops}
+        recentShops={recentShops}
         onSetup={openSetup}
-        onFind={(input) => {
-          setPayment(input);
+        onFind={(next) => {
+          setRequest(next);
           setScreen("results");
         }}
       />

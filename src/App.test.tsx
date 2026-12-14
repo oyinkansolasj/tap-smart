@@ -6,7 +6,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App.tsx';
-import { addCard, db, getPreferences, listCards, savePreferences } from './db/db.ts';
+import { addCard, db, getPreferences, listCards, logPurchase, savePreferences } from './db/db.ts';
 import { realCatalogue } from './test/realCatalogue.ts';
 
 const serveCatalogue = (body: unknown = realCatalogue, status = 200) =>
@@ -52,6 +52,19 @@ describe('starting the app', () => {
     await addCard({ cardId: 'natwest-reward-credit' });
     render(<App />);
     expect(await finderHeading()).toBeTruthy();
+  });
+
+  it('shows recent shops from the purchases saved on the device', async () => {
+    await addCard({ cardId: 'natwest-reward-credit' });
+    const purchase = { amountPence: 500, foreignCurrency: false, cardId: 'natwest-reward-credit', ruleId: null, currencyId: 'natwest-rewards', rewardUnits: 0, valuePence: 0 };
+    await logPurchase({ ...purchase, date: '2026-12-01', shopId: 'tesco', category: 'supermarket' });
+    await logPurchase({ ...purchase, date: '2026-12-02', category: 'dining' });
+    await logPurchase({ ...purchase, date: '2026-12-03', shopId: 'a-shop-that-was-removed', category: 'other' });
+    await logPurchase({ ...purchase, date: '2026-12-04', shopId: 'tfl', category: 'public_transport' });
+    render(<App />);
+
+    const recent = (await screen.findByText('Recent')).parentElement!;
+    expect([...recent.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Transport for London', 'Tesco']);
   });
 
   it('ignores a saved card that is no longer in the catalogue', async () => {
