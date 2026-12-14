@@ -2,6 +2,7 @@
   "id": "amex-platinum-cashback-everyday",
   "issuer": "amex",
   "name": "American Express Platinum Cashback Everyday Credit Card",
+  "aliases": ["Amex", "Amex Cashback"],
   "network": "amex",
   "type": "credit",
   "currencyId": "amex-cashback",

@@ -1,100 +1,210 @@
-// Loads the catalogue and the user's saved setup, then picks the screen:
-// no cards saved yet -> setup; otherwise -> till (where "Setup" goes back to setup).
+// Loads the card catalogue and the user's saved setup, then shows the screens:
+// no cards saved yet -> setup (goal, then cards); otherwise -> "Which card?" -> "Best card".
 
-import { useEffect, useState } from 'react';
-import { fetchCatalogue } from './catalogue.ts';
-import { SetupScreen } from './components/SetupScreen.tsx';
-import { TillScreen } from './components/TillScreen.tsx';
-import { getPreferences, listCards } from './db/db.ts';
-import type { Catalogue, UserPreferences } from './engine/types.ts';
+import { useEffect, useState } from "react";
+import { CatalogueContext } from "./catalogueContext.ts";
+import { fetchCatalogue } from "./catalogue.ts";
+import { CardsScreen } from "./components/CardsScreen.tsx";
+import { FinderScreen, type PurchaseRequest } from "./components/FinderScreen.tsx";
+import { GoalScreen } from "./components/GoalScreen.tsx";
+import { ResultsScreen } from "./components/ResultsScreen.tsx";
+import { Shell } from "./components/Shell.tsx";
+import { getPreferences, listCards, logPurchase, recentShopIds, saveSetup } from "./db/db.ts";
+import { rank } from "./engine/rank.ts";
+import type { Catalogue, RankedCard, Shop, UserCard, UserPreferences } from "./engine/types.ts";
+import { choiceFor, goalFor, type GoalChoice } from "./goals.ts";
+import { todayLocal } from "./till.ts";
+
+type Screen = "goal" | "cards" | "finder" | "results";
+
+// What's saved on the device. userCards only holds cards that are in the catalogue.
+type Saved = { catalogue: Catalogue; userCards: UserCard[]; preferences: UserPreferences };
+// The setup being edited. It only replaces the saved setup when "Save setup" works.
+type Draft = { goal: GoalChoice; walletIds: string[] };
+// One purchase and its ranked cards. Ranked once, when "Find best card" is pressed.
+type Ranking = { request: PurchaseRequest; date: string; results: RankedCard[] };
 
 type State =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; catalogue: Catalogue; cardIds: string[]; preferences: UserPreferences; screen: 'setup' | 'till' };
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; saved: Saved };
 
-// Which card rules this phone is using: the date the catalogue was built and its version code.
-// A phone that hasn't picked up an update yet shows an older date and a different code.
-function CatalogueInfo({ catalogue }: { catalogue: Catalogue }) {
-  const date = new Date(`${catalogue.builtOn}T00:00:00Z`).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-  return (
-    <footer className="catalogue-info">
-      Card rules from {date}
-      {catalogue.version && ` · version ${catalogue.version}`}
-    </footer>
-  );
-}
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+// Saved cards that are no longer in the catalogue are ignored, so rank() never sees an unknown card.
+const inCatalogue = (catalogue: Catalogue, cards: UserCard[]) =>
+  cards.filter((card) => catalogue.cards.some((c) => c.id === card.cardId));
+
+const shopsFor = (catalogue: Catalogue, ids: string[]) =>
+  ids.flatMap((id) => catalogue.shops.filter((shop) => shop.id === id));
 
 export default function App() {
-  const [state, setState] = useState<State>({ status: 'loading' });
+  const [state, setState] = useState<State>({ status: "loading" });
+  const [screen, setScreen] = useState<Screen>("goal");
+  const [draft, setDraft] = useState<Draft>({ goal: "cash", walletIds: [] });
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [ranking, setRanking] = useState<Ranking | null>(null);
+  // Shops the user has paid at, most recent first.
+  const [recentShops, setRecentShops] = useState<Shop[]>([]);
 
   useEffect(() => {
+    document.title = "Which card?";
     let cancelled = false;
-    Promise.all([fetchCatalogue(), listCards(), getPreferences()])
-      .then(([catalogue, saved, preferences]) => {
+    Promise.all([fetchCatalogue(), listCards(), getPreferences(), recentShopIds()])
+      .then(([catalogue, cards, preferences, shopIds]) => {
         if (cancelled) return;
-        // Ignore saved cards that are no longer in the catalogue, so ranking never sees an unknown card.
-        const cardIds = saved.map((c) => c.cardId).filter((id) => catalogue.cards.some((c) => c.id === id));
-        setState({ status: 'ready', catalogue, cardIds, preferences, screen: cardIds.length > 0 ? 'till' : 'setup' });
+        const userCards = inCatalogue(catalogue, cards);
+        setState({ status: "ready", saved: { catalogue, userCards, preferences } });
+        setRecentShops(shopsFor(catalogue, shopIds));
+        setDraft({ goal: choiceFor(preferences.goal), walletIds: userCards.map((c) => c.cardId) });
+        setScreen(userCards.length > 0 ? "finder" : "goal");
       })
       .catch((error: unknown) => {
-        if (!cancelled) setState({ status: 'error', message: error instanceof Error ? error.message : String(error) });
+        if (!cancelled) setState({ status: "error", message: errorMessage(error) });
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  if (state.status === 'loading') {
+  if (state.status === "loading") {
     return (
-      <main>
-        <p className="status" role="status">
-          Loading…
-        </p>
-      </main>
+      <Shell>
+        <section className="screen">
+          <p className="intro" role="status">
+            Loading your cards…
+          </p>
+        </section>
+      </Shell>
     );
   }
 
-  if (state.status === 'error') {
+  if (state.status === "error") {
     return (
-      <main>
+      <Shell>
         <section className="screen">
           <h1>Something went wrong</h1>
-          <p className="error" role="alert">
+          <p className="intro" role="alert">
             {state.message}
           </p>
-          <div className="actions">
-            <button type="button" className="primary" onClick={() => window.location.reload()}>
+          <div className="actions centered">
+            <button type="button" className="primary-button" onClick={() => window.location.reload()}>
               Reload
             </button>
           </div>
         </section>
-      </main>
+      </Shell>
     );
   }
 
-  const { catalogue, cardIds, preferences, screen } = state;
-  return (
-    <main>
-      {screen === 'setup' ? (
-        <SetupScreen
-          catalogue={catalogue}
-          initialCardIds={cardIds}
-          initialPreferences={preferences}
-          onSaved={(savedIds, savedPreferences) =>
-            setState({ ...state, cardIds: savedIds, preferences: savedPreferences, screen: 'till' })
-          }
-          onCancel={cardIds.length > 0 ? () => setState({ ...state, screen: 'till' }) : undefined}
-        />
-      ) : (
-        <TillScreen catalogue={catalogue} preferences={preferences} onChangeSetup={() => setState({ ...state, screen: 'setup' })} />
-      )}
-      <CatalogueInfo catalogue={catalogue} />
-    </main>
-  );
+  const { saved } = state;
+  const { catalogue } = saved;
+  const hasSavedSetup = saved.userCards.length > 0;
+
+  const openSetup = () => {
+    setDraft({ goal: choiceFor(saved.preferences.goal), walletIds: saved.userCards.map((c) => c.cardId) });
+    setSaveError(null);
+    setScreen("goal");
+  };
+  const cancelSetup = () => setScreen("finder");
+
+  const save = async () => {
+    // Keep the user's own point values; only the goal comes from this screen.
+    const preferences: UserPreferences = { ...saved.preferences, goal: goalFor(draft.goal) };
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await saveSetup(draft.walletIds, preferences);
+      // Read the cards back, so cards that were kept still have their details (opening date, spend so far).
+      const userCards = inCatalogue(catalogue, await listCards());
+      setState({ status: "ready", saved: { ...saved, userCards, preferences } });
+      setScreen("finder");
+    } catch {
+      setSaveError(
+        "Your setup could not be saved on this device. Check the browser is not in private mode, then try again.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const find = (request: PurchaseRequest) => {
+    const date = todayLocal();
+    const results = rank({
+      catalogue,
+      purchase: {
+        amountPence: request.amountPence,
+        shopId: request.shopId,
+        category: request.category,
+        foreignCurrency: request.foreign,
+        date,
+      },
+      userCards: saved.userCards,
+      preferences: saved.preferences,
+    });
+    setRanking({ request, date, results });
+    setScreen("results");
+  };
+
+  const paidWith = async ({ request, date }: Ranking, result: RankedCard) => {
+    await logPurchase({
+      date,
+      amountPence: request.amountPence,
+      ...(request.shopId && { shopId: request.shopId }),
+      category: request.category,
+      foreignCurrency: request.foreign,
+      cardId: result.cardId,
+      ruleId: result.ruleId,
+      currencyId: result.currencyId,
+      rewardUnits: result.rewardUnits,
+      valuePence: result.valuePence,
+    });
+    // The purchase is saved; if Recent can't be refreshed, it will be next time the app opens.
+    recentShopIds()
+      .then((ids) => setRecentShops(shopsFor(catalogue, ids)))
+      .catch(() => {});
+  };
+
+  let page;
+  if (screen === "goal") {
+    page = (
+      <GoalScreen
+        selected={draft.goal}
+        onSelect={(goal) => setDraft({ ...draft, goal })}
+        onNext={() => setScreen("cards")}
+        onCancel={cancelSetup}
+        canCancel={hasSavedSetup}
+      />
+    );
+  } else if (screen === "cards") {
+    page = (
+      <CardsScreen
+        cards={catalogue.cards}
+        walletIds={draft.walletIds}
+        onChange={(walletIds) => setDraft({ ...draft, walletIds })}
+        onBack={() => setScreen("goal")}
+        onCancel={cancelSetup}
+        onSave={save}
+        canCancel={hasSavedSetup}
+        saving={saving}
+        error={saveError}
+      />
+    );
+  } else if (screen === "results" && ranking) {
+    page = (
+      <ResultsScreen
+        catalogue={catalogue}
+        request={ranking.request}
+        results={ranking.results}
+        onBack={() => setScreen("finder")}
+        onPaid={(result) => paidWith(ranking, result)}
+      />
+    );
+  } else {
+    page = (
+      <FinderScreen shops={catalogue.shops} recentShops={recentShops} onSetup={openSetup} onFind={find} />
+    );
+  }
+  return <CatalogueContext.Provider value={catalogue}>{page}</CatalogueContext.Provider>;
 }

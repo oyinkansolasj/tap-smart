@@ -2,6 +2,7 @@
   "id": "amex-british-airways",
   "issuer": "amex",
   "name": "British Airways American Express Credit Card",
+  "aliases": ["Amex", "BA", "BA Amex", "Avios"],
   "network": "amex",
   "type": "credit",
   "currencyId": "avios",

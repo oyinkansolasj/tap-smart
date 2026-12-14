@@ -129,6 +129,8 @@ export interface Card {
   id: string;
   issuer: CardIssuer;
   name: string;
+  // Other names people search for, e.g. "Amex" or "BA". The name and the bank are always searched too.
+  aliases?: string[];
   plan?: string;
   network: CardNetwork;
   type: CardType;
