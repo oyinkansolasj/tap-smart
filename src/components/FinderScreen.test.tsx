@@ -3,9 +3,9 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FinderScreen } from './components/FinderScreen.tsx';
-import type { Shop } from './engine/types.ts';
-import { realCatalogue } from './test/realCatalogue.ts';
+import { FinderScreen } from './FinderScreen.tsx';
+import type { Shop } from '../engine/types.ts';
+import { realCatalogue } from '../test/realCatalogue.ts';
 
 afterEach(cleanup);
 

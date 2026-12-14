@@ -25,9 +25,10 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        // Matches --accent and --bg in src/index.css (light mode).
-        theme_color: '#0b6e4f',
-        background_color: '#f6f6f3',
+        // The page background in src/index.css (the dark Figma design), so the status bar and
+        // splash screen match the app instead of flashing a different colour.
+        theme_color: '#0c100e',
+        background_color: '#0c100e',
         categories: ['finance', 'shopping', 'utilities'],
         // Made from public/icon.svg by `npm run icons`.
         // icon-512.png keeps its mark inside the safe area, so Android can also crop it into a circle (maskable).
@@ -38,8 +39,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Store the app and the card catalogue on the device, so the till works with no signal.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,json}'],
+        // Store the app, its fonts and the card catalogue on the device, so the till works with no signal.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,json,woff2}'],
       },
     }),
   ],

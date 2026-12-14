@@ -5,10 +5,10 @@ import 'fake-indexeddb/auto';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from './App.tsx';
-import { addCard, db, savePreferences } from './db/db.ts';
-import { miniCatalogue } from './engine/__fixtures__/mini-catalogue.ts';
-import type { Catalogue, Category, Goal, UserCard } from './engine/types.ts';
+import App from '../App.tsx';
+import { addCard, db, savePreferences } from '../db/db.ts';
+import { miniCatalogue } from '../engine/__fixtures__/mini-catalogue.ts';
+import type { Catalogue, Category, Goal, UserCard } from '../engine/types.ts';
 
 const TERMS_URL = 'https://example.com/natwest-terms';
 

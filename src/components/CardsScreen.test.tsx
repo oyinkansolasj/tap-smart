@@ -4,8 +4,8 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CardsScreen } from './components/CardsScreen.tsx';
-import { realCards as cards } from './test/realCatalogue.ts';
+import { CardsScreen } from './CardsScreen.tsx';
+import { realCards as cards } from '../test/realCatalogue.ts';
 
 afterEach(cleanup);
 
