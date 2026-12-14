@@ -1,4 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { searchCards, WALLET_CARDS, type Bank, type WalletCard } from "./cardSearch.ts";
 
 type Goal = "value" | "cash" | "points";
 type Screen = "goal" | "cards" | "finder" | "results";
@@ -209,28 +210,24 @@ function GoalScreen({
   );
 }
 
-const amexCards: Exclude<CardId, "revolut">[] = ["ba-amex", "amex-cashback", "amex-gold"];
-const natwestCards: Exclude<CardId, "revolut">[] = ["natwest-credit", "natwest-account"];
-const revolutPlans: RevolutPlan[] = ["none", "standard", "plus", "premium", "metal", "ultra"];
+const BRAND_MARKS: Record<Bank, { monogram: string; className: string }> = {
+  "American Express": { monogram: "A", className: "amex" },
+  NatWest: { monogram: "N", className: "natwest" },
+  Revolut: { monogram: "R", className: "revolut" },
+};
 
-function BrandBox({
-  brand,
-  monogram,
-  children,
-}: {
-  brand: string;
-  monogram: string;
-  children: ReactNode;
-}) {
+function BrandMark({ bank }: { bank: Bank }) {
+  const mark = BRAND_MARKS[bank];
   return (
-    <div className="brand-box">
-      <div className="brand-heading">
-        <span className={`brand-mark ${brand.toLowerCase().replace(" ", "-")}`}>{monogram}</span>
-        <h2>{brand}</h2>
-      </div>
-      <div className="brand-options">{children}</div>
-    </div>
+    <span className={`brand-mark ${mark.className}`} aria-hidden="true">
+      {mark.monogram}
+    </span>
   );
+}
+
+// The wallet ids of the cards in a setup, in the order they were added (the Revolut plan last).
+function walletIds(setup: Setup): string[] {
+  return setup.revolut === "none" ? [...setup.cards] : [...setup.cards, `revolut-${setup.revolut}`];
 }
 
 function CardsScreen({
@@ -248,53 +245,123 @@ function CardsScreen({
   onSave: () => void;
   canCancel: boolean;
 }) {
-  const toggleCard = (card: Exclude<CardId, "revolut">) => {
-    const cards = setup.cards.includes(card)
-      ? setup.cards.filter((item) => item !== card)
-      : [...setup.cards, card];
-    onChange({ ...setup, cards });
+  const [query, setQuery] = useState("");
+  // Told to screen readers too, e.g. "Switched from Revolut Plus to Revolut Metal."
+  const [notice, setNotice] = useState("");
+  const added = walletIds(setup)
+    .map((id) => WALLET_CARDS.find((card) => card.id === id))
+    .filter((card): card is WalletCard => card !== undefined);
+  const isAdded = (card: WalletCard) => added.some((a) => a.id === card.id);
+  const results = searchCards(query);
+
+  const add = (card: WalletCard) => {
+    if (card.plan) {
+      const previous = added.find((a) => a.plan);
+      setNotice(previous ? `Switched from ${previous.name} to ${card.name}.` : `Added ${card.name}.`);
+      onChange({ ...setup, revolut: card.plan as RevolutPlan });
+    } else {
+      setNotice(`Added ${card.name}.`);
+      onChange({ ...setup, cards: [...setup.cards, card.id as Exclude<CardId, "revolut">] });
+    }
   };
-  const hasCard = setup.cards.length > 0 || setup.revolut !== "none";
+  const remove = (card: WalletCard) => {
+    setNotice(`Removed ${card.name}.`);
+    onChange(
+      card.plan
+        ? { ...setup, revolut: "none" }
+        : { ...setup, cards: setup.cards.filter((id) => id !== card.id) },
+    );
+  };
 
   return (
     <Shell step={2}>
       <section className="screen cards-screen">
         <div className="eyebrow">Build your wallet</div>
         <h1>Which cards do you have?</h1>
-        <p className="intro">Select everything you can pay with. You can update this later.</p>
-        <div className="brands-grid">
-          <BrandBox brand="American Express" monogram="A">
-            {amexCards.map((card) => (
-              <Choice
-                key={card}
-                label={cardNames[card]}
-                checked={setup.cards.includes(card)}
-                onChange={() => toggleCard(card)}
+        <p className="intro">Search for each card you pay with. You can update this later.</p>
+
+        <div className="wallet-panel">
+          <h2 className="wallet-label" id="your-cards-label">
+            Your cards
+          </h2>
+          {added.length === 0 ? (
+            <p className="wallet-empty">No cards yet. Search below to add one.</p>
+          ) : (
+            <ul className="wallet-list" aria-labelledby="your-cards-label">
+              {added.map((card) => (
+                <li className="wallet-row" key={card.id}>
+                  <BrandMark bank={card.bank} />
+                  <span className="wallet-name">
+                    <strong>{card.name}</strong>
+                    <small>{card.kind}</small>
+                  </span>
+                  <button
+                    type="button"
+                    className="remove-button"
+                    aria-label={`Remove ${card.name}`}
+                    onClick={() => remove(card)}
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="field card-search">
+            <label htmlFor="card-search">Search your bank or card</label>
+            <div className="input-wrap">
+              <Icon name="search" size={19} />
+              <input
+                id="card-search"
+                type="search"
+                autoComplete="off"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setNotice("");
+                }}
+                placeholder="e.g. Amex, NatWest, Revolut"
               />
+            </div>
+          </div>
+
+          {query.trim() !== "" &&
+            (results.length === 0 ? (
+              <p className="search-empty">We don't support that card yet.</p>
+            ) : (
+              <ul className="search-results" aria-label="Search results">
+                {results.map((card) => (
+                  <li className="wallet-row" key={card.id}>
+                    <BrandMark bank={card.bank} />
+                    <span className="wallet-name">
+                      <strong>{card.name}</strong>
+                      <small>{card.plan ? `${card.kind} · plan` : card.kind}</small>
+                    </span>
+                    {isAdded(card) ? (
+                      <span className="added-tag">
+                        <Icon name="check" size={13} /> Added
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="add-button"
+                        aria-label={`Add ${card.name}`}
+                        onClick={() => add(card)}
+                      >
+                        + Add
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
             ))}
-          </BrandBox>
-          <BrandBox brand="NatWest" monogram="N">
-            {natwestCards.map((card) => (
-              <Choice
-                key={card}
-                label={cardNames[card]}
-                checked={setup.cards.includes(card)}
-                onChange={() => toggleCard(card)}
-              />
-            ))}
-          </BrandBox>
-          <BrandBox brand="Revolut" monogram="R">
-            {revolutPlans.map((plan) => (
-              <Choice
-                key={plan}
-                type="radio"
-                label={plan[0].toUpperCase() + plan.slice(1)}
-                checked={setup.revolut === plan}
-                onChange={() => onChange({ ...setup, revolut: plan })}
-              />
-            ))}
-          </BrandBox>
+
+          <p className="wallet-notice" role="status">
+            {notice}
+          </p>
         </div>
+
         <div className="actions setup-actions">
           <button className="secondary-button" onClick={onBack}>
             <Icon name="back" size={17} /> Back
@@ -304,34 +371,12 @@ function CardsScreen({
               Cancel
             </button>
           )}
-          <button className="primary-button" onClick={onSave} disabled={!hasCard}>
+          <button className="primary-button" onClick={onSave} disabled={added.length === 0}>
             Save setup <Icon name="check" size={17} />
           </button>
         </div>
       </section>
     </Shell>
-  );
-}
-
-function Choice({
-  label,
-  checked,
-  onChange,
-  type = "checkbox",
-}: {
-  label: string;
-  checked: boolean;
-  onChange: () => void;
-  type?: "checkbox" | "radio";
-}) {
-  return (
-    <label className="choice">
-      <input type={type} checked={checked} onChange={onChange} />
-      <span className={`control ${type}`}>
-        {checked && <Icon name={type === "radio" ? "check" : "check"} size={12} />}
-      </span>
-      <span>{label}</span>
-    </label>
   );
 }
 

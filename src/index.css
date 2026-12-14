@@ -298,38 +298,9 @@ h1 {
   margin-bottom: 16px;
 }
 
-.brands-grid {
-  width: min(980px, 100%);
-  display: grid;
-  grid-template-columns: 1.12fr 1fr 0.9fr;
-  gap: 10px;
-  align-items: stretch;
-}
 
-.brand-box {
-  padding: 14px;
-  min-width: 0;
-  border: 1px solid #263029;
-  border-radius: 15px;
-  background: #121714;
-}
 
-.brand-heading {
-  min-height: 33px;
-  margin-bottom: 9px;
-  padding-bottom: 10px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  border-bottom: 1px solid #242c27;
-}
 
-.brand-heading h2 {
-  margin: 0;
-  font-family: "Manrope", sans-serif;
-  font-size: 13px;
-  letter-spacing: -0.02em;
-}
 
 .brand-mark {
   width: 28px;
@@ -353,30 +324,9 @@ h1 {
   background: #ebeee9;
 }
 
-.brand-options {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
 
-.choice {
-  min-height: 31px;
-  padding: 5px 6px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 7px;
-  color: #c5ccc7;
-  font-size: 11px;
-  line-height: 1.25;
-  cursor: pointer;
-}
 
-.choice:hover {
-  background: #19211c;
-}
 
-.choice input,
 .foreign-choice input {
   position: absolute;
   opacity: 0;
@@ -403,8 +353,151 @@ input:checked + .control {
   border-radius: 50%;
 }
 
+/* "Which cards do you have?": the user's cards and the card search */
+.wallet-panel {
+  width: min(620px, 100%);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid #263029;
+  border-radius: 15px;
+  background: #121714;
+}
+
+.wallet-label {
+  margin: 0;
+  color: #a8b1aa;
+  font-family: "Manrope", sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.wallet-empty,
+.search-empty {
+  margin: 0;
+  padding: 10px 12px;
+  color: #758078;
+  font-size: 12px;
+  border: 1px dashed #303b33;
+  border-radius: 9px;
+}
+
+.wallet-list,
+.search-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Long result lists scroll inside the panel, because the page itself doesn't scroll. */
+.search-results {
+  max-height: 34vh;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid #303b33;
+  border-radius: 9px;
+  background: #151b17;
+}
+
+.wallet-row {
+  min-height: 44px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+}
+
+.wallet-list .wallet-row {
+  background: #19211c;
+}
+
+.search-results .wallet-row:hover {
+  background: #202922;
+}
+
+.wallet-name {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wallet-name strong {
+  color: #f3f6f3;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.wallet-name small {
+  color: #758078;
+  font-size: 10px;
+}
+
+.remove-button,
+.add-button {
+  flex: 0 0 auto;
+  min-width: 32px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #303b33;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.remove-button {
+  padding: 0;
+  color: #a8b1aa;
+}
+
+.remove-button:hover {
+  color: #f3f6f3;
+  border-color: #46524a;
+}
+
+.add-button {
+  color: #62e48c;
+  border-color: rgba(98, 228, 140, 0.4);
+}
+
+.add-button:hover {
+  background: rgba(98, 228, 140, 0.08);
+}
+
+.added-tag {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  color: #62e48c;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.wallet-notice {
+  margin: 0;
+  color: #a8b1aa;
+  font-size: 11px;
+}
+
+.wallet-notice:empty {
+  display: none;
+}
+
 .setup-actions {
-  width: min(980px, 100%);
+  width: min(620px, 100%);
   justify-content: flex-end;
   margin-top: 12px;
 }
@@ -885,29 +978,9 @@ select {
     margin-bottom: 10px;
   }
 
-  .brands-grid {
-    grid-template-columns: 1.12fr 1fr 0.82fr;
-    gap: 5px;
-  }
 
-  .brand-box {
-    padding: 7px 5px;
-    border-radius: 10px;
-  }
 
-  .brand-heading {
-    min-height: 48px;
-    margin-bottom: 5px;
-    padding-bottom: 7px;
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 4px;
-  }
 
-  .brand-heading h2 {
-    font-size: 9px;
-    line-height: 1.1;
-  }
 
   .brand-mark {
     width: 22px;
@@ -916,12 +989,6 @@ select {
     font-size: 9px;
   }
 
-  .choice {
-    min-height: 29px;
-    padding: 3px 1px;
-    gap: 4px;
-    font-size: 8px;
-  }
 
   .control {
     width: 14px;
@@ -1073,10 +1140,6 @@ select {
     display: none;
   }
 
-  .brand-box {
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
 
   .finder-card {
     padding-top: 11px;
