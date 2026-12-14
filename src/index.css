@@ -775,9 +775,15 @@ select {
 
 .result-list {
   width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 7px;
+  /* The page doesn't scroll, so a long list of cards scrolls here instead. */
+  overflow-y: auto;
 }
 
 .result-card {
@@ -873,13 +879,40 @@ select {
 }
 
 .result-info a {
+  margin-right: 8px;
   color: #70c88e;
   font-size: 8px;
   text-decoration: none;
 }
 
+.result-info a:hover {
+  text-decoration: underline;
+}
+
+.result-warnings {
+  margin: 0 0 3px;
+  padding: 0;
+  list-style: none;
+  color: #e5ad66;
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+/* A card the shop doesn't accept: shown last, faded, with no "Paid with this". */
+.result-card.declined {
+  opacity: 0.55;
+}
+
+.results-error {
+  width: 100%;
+  margin: 0 0 8px;
+  color: #ff8a80;
+  font-size: 11px;
+}
+
 .fee-warning {
-  margin-left: 8px;
+  display: block;
+  margin-bottom: 3px;
   color: #e5ad66;
   font-size: 8px;
 }
