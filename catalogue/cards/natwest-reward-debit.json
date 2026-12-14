@@ -2,6 +2,7 @@
   "id": "natwest-reward-debit",
   "issuer": "natwest",
   "name": "NatWest Reward Current Account (debit card)",
+  "aliases": ["Nat West"],
   "network": "visa",
   "type": "debit",
   "currencyId": "natwest-rewards",

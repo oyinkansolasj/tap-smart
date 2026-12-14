@@ -1,78 +1,41 @@
-// The cards someone can add to their wallet, and the search used on the "Which cards do you have?" screen.
-// Names match the catalogue. In step 3 (connecting the real engine) this list should come from catalogue/cards,
-// so adding a new card file (e.g. Monzo) makes it searchable with no code change.
+// The search on the "Which cards do you have?" screen. It searches the catalogue's cards, so adding a
+// card file to catalogue/cards (e.g. Monzo) makes it searchable with no code change.
 
-export type Bank = 'American Express' | 'NatWest' | 'Revolut';
+import type { Card, CardIssuer } from './engine/types.ts';
 
-export interface WalletCard {
-  id: string;
-  bank: Bank;
-  name: string;
-  kind: 'Credit card' | 'Debit card';
-  // Other words people use for the card, e.g. "BA" or "Amex". The bank name is always searched too.
-  nicknames: string[];
-  // Set for plans of one account (Revolut): someone can only be on one plan at a time.
-  plan?: string;
-}
+// How each bank is written on screen. A new issuer in the catalogue needs a line here.
+export const BANK_NAMES: Record<CardIssuer, string> = {
+  amex: 'American Express',
+  natwest: 'NatWest',
+  revolut: 'Revolut',
+};
 
-const revolutPlan = (plan: string): WalletCard => ({
-  id: `revolut-${plan}`,
-  bank: 'Revolut',
-  name: `Revolut ${plan[0].toUpperCase()}${plan.slice(1)}`,
-  kind: 'Debit card',
-  nicknames: ['revolut plan'],
-  plan,
-});
-
-export const WALLET_CARDS: WalletCard[] = [
-  {
-    id: 'ba-amex',
-    bank: 'American Express',
-    name: 'British Airways American Express Credit Card',
-    kind: 'Credit card',
-    nicknames: ['Amex', 'BA', 'BA Amex', 'Avios'],
-  },
-  {
-    id: 'amex-cashback',
-    bank: 'American Express',
-    name: 'American Express Platinum Cashback Everyday Credit Card',
-    kind: 'Credit card',
-    nicknames: ['Amex', 'Amex Cashback'],
-  },
-  {
-    id: 'amex-gold',
-    bank: 'American Express',
-    name: 'American Express Preferred Rewards Gold Credit Card',
-    kind: 'Credit card',
-    nicknames: ['Amex', 'Amex Gold'],
-  },
-  {
-    id: 'natwest-credit',
-    bank: 'NatWest',
-    name: 'NatWest Reward Credit Card',
-    kind: 'Credit card',
-    nicknames: ['Nat West'],
-  },
-  {
-    id: 'natwest-account',
-    bank: 'NatWest',
-    name: 'NatWest Reward Current Account',
-    kind: 'Debit card',
-    nicknames: ['Nat West', 'debit card'],
-  },
-  ...['standard', 'plus', 'premium', 'metal', 'ultra'].map(revolutPlan),
-];
+export const cardKind = (card: Card) => (card.type === 'credit' ? 'Credit card' : 'Debit card');
 
 const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 // Cards matching what the user typed. Every typed word must be the start of a word in the card's name,
-// bank or nicknames, so "ame" finds American Express and "rev met" finds Revolut Metal, but "ba" doesn't
-// match the middle of "cashback". Capitals and punctuation are ignored. Results keep the list's order.
-export function searchCards(query: string, cards: WalletCard[] = WALLET_CARDS): WalletCard[] {
+// bank or aliases, so "ame" finds American Express and "rev met" finds Revolut Metal, but "ba" doesn't
+// match the middle of "cashback". Capitals and punctuation are ignored. Results keep the catalogue's order.
+export function searchCards(cards: Card[], query: string): Card[] {
   const typed = words(query);
   if (typed.length === 0) return [];
   return cards.filter((card) => {
-    const cardWords = words([card.name, card.bank, ...card.nicknames].join(' '));
+    const cardWords = words([card.name, BANK_NAMES[card.issuer], ...(card.aliases ?? [])].join(' '));
     return typed.every((t) => cardWords.some((w) => w.startsWith(t)));
   });
+}
+
+// True for plans of one account (e.g. Revolut Standard, Plus, Metal): someone can only be on one at a time.
+export const isPlan = (card: Card) => card.plan !== undefined;
+
+// The wallet after adding a card. Adding a plan replaces any other plan from the same bank;
+// `replaced` is that plan, so the screen can say "Switched from ... to ...".
+export function addToWallet(cards: Card[], walletIds: string[], cardId: string): { walletIds: string[]; replaced?: Card } {
+  const card = cards.find((c) => c.id === cardId);
+  if (!card || walletIds.includes(cardId)) return { walletIds };
+  const replaced = isPlan(card)
+    ? cards.find((c) => walletIds.includes(c.id) && isPlan(c) && c.issuer === card.issuer)
+    : undefined;
+  return { walletIds: [...walletIds.filter((id) => id !== replaced?.id), cardId], replaced };
 }

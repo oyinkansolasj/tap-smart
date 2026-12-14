@@ -15,7 +15,8 @@ export interface StoredPreferences extends UserPreferences {
   id: 'me';
 }
 
-export const DEFAULT_PREFERENCES: UserPreferences = { goal: { kind: 'max_value' }, pencePerUnitOverrides: {} };
+// "Money back" until the user picks a goal: right for most people (see src/goals.ts).
+export const DEFAULT_PREFERENCES: UserPreferences = { goal: { kind: 'cash_only' }, pencePerUnitOverrides: {} };
 
 // A purchase the user logged with "Paid with this", with what the app worked out it would earn.
 export interface LoggedPurchase {

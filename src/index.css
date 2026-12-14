@@ -1166,3 +1166,9 @@ select {
     height: 58px;
   }
 }
+
+.wallet-error {
+  margin: 0;
+  color: #ff8a80;
+  font-size: 11px;
+}

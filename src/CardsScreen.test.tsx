@@ -1,18 +1,35 @@
 // @vitest-environment jsdom
-// Clicks through the Figma setup to the "Which cards do you have?" screen and tests the card search.
+// The "Which cards do you have?" screen, with the real catalogue's cards.
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import App from './App.tsx';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CardsScreen } from './components/CardsScreen.tsx';
+import { realCards as cards } from './test/realCatalogue.ts';
 
-beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
-async function openCardsScreen() {
+// The screen with its wallet kept in state, as App does.
+function Harness({ onSave = () => {} }: { onSave?: () => void }) {
+  const [walletIds, setWalletIds] = useState<string[]>([]);
+  return (
+    <CardsScreen
+      cards={cards}
+      walletIds={walletIds}
+      onChange={setWalletIds}
+      onBack={() => {}}
+      onCancel={() => {}}
+      onSave={onSave}
+      canCancel={false}
+      saving={false}
+      error={null}
+    />
+  );
+}
+
+function open(onSave?: () => void) {
   const user = userEvent.setup();
-  render(<App />);
-  await user.click(screen.getByRole('button', { name: /Next/ }));
-  screen.getByRole('heading', { name: 'Which cards do you have?' });
+  render(<Harness onSave={onSave} />);
   return user;
 }
 
@@ -22,15 +39,16 @@ const yourCardNames = () =>
   within(yourCards()!).getAllByRole('listitem').map((row) => row.querySelector('strong')!.textContent);
 
 describe('the card search', () => {
-  it('starts with no cards, no results, and Save turned off', async () => {
-    await openCardsScreen();
+  it('starts with no cards, no results, and Save turned off', () => {
+    open();
     expect(screen.getByText('No cards yet. Search below to add one.')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Search results' })).toBeNull();
     expect(screen.getByRole('button', { name: /Save setup/ })).toHaveProperty('disabled', true);
   });
 
   it('shows full card names as you type and adds the one you tap', async () => {
-    const user = await openCardsScreen();
+    const onSave = vi.fn();
+    const user = open(onSave);
     await user.type(search(), 'ame');
 
     const results = screen.getByRole('list', { name: 'Search results' });
@@ -41,11 +59,22 @@ describe('the card search', () => {
     expect(yourCardNames()).toEqual(['American Express Preferred Rewards Gold Credit Card']);
     expect(within(results).getAllByText('Added')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Add American Express Preferred Rewards Gold Credit Card' })).toBeNull();
-    expect(screen.getByRole('button', { name: /Save setup/ })).toHaveProperty('disabled', false);
+
+    await user.click(screen.getByRole('button', { name: /Save setup/ }));
+    expect(onSave).toHaveBeenCalledOnce();
+  });
+
+  it('shows whether each card is a credit card, debit card or plan', async () => {
+    const user = open();
+    await user.type(search(), 'nat');
+    expect(screen.getByText('NatWest Reward Credit Card').nextElementSibling!.textContent).toBe('Credit card');
+    await user.clear(search());
+    await user.type(search(), 'rev plus');
+    expect(screen.getByText('Revolut Plus').nextElementSibling!.textContent).toBe('Debit card · plan');
   });
 
   it('lets you add cards from different banks', async () => {
-    const user = await openCardsScreen();
+    const user = open();
     await user.type(search(), 'BA');
     await user.click(screen.getByRole('button', { name: 'Add British Airways American Express Credit Card' }));
     await user.clear(search());
@@ -56,7 +85,7 @@ describe('the card search', () => {
   });
 
   it('keeps only one Revolut plan, and says when it switches', async () => {
-    const user = await openCardsScreen();
+    const user = open();
     await user.type(search(), 'revolut');
     await user.click(screen.getByRole('button', { name: 'Add Revolut Plus' }));
     await user.click(screen.getByRole('button', { name: 'Add Revolut Metal' }));
@@ -66,7 +95,7 @@ describe('the card search', () => {
   });
 
   it('removes a card with its ✕ button', async () => {
-    const user = await openCardsScreen();
+    const user = open();
     await user.type(search(), 'gold');
     await user.click(screen.getByRole('button', { name: /^Add / }));
     await user.click(screen.getByRole('button', { name: 'Remove American Express Preferred Rewards Gold Credit Card' }));
@@ -76,26 +105,8 @@ describe('the card search', () => {
   });
 
   it('says when a card is not supported yet', async () => {
-    const user = await openCardsScreen();
+    const user = open();
     await user.type(search(), 'monzo');
     expect(screen.getByText("We don't support that card yet.")).toBeTruthy();
-  });
-
-  it('saves the cards in the same format as before, and shows them when setup is opened again', async () => {
-    const user = await openCardsScreen();
-    await user.type(search(), 'gold');
-    await user.click(screen.getByRole('button', { name: /^Add / }));
-    await user.clear(search());
-    await user.type(search(), 'rev ultra');
-    await user.click(screen.getByRole('button', { name: 'Add Revolut Ultra' }));
-    await user.click(screen.getByRole('button', { name: /Save setup/ }));
-
-    expect(JSON.parse(localStorage.getItem('which-card-setup')!)).toEqual({ goal: 'cash', cards: ['amex-gold'], revolut: 'ultra' });
-
-    cleanup();
-    render(<App />);
-    await user.click(screen.getByRole('button', { name: /Setup|setup/ }));
-    await user.click(screen.getByRole('button', { name: /Next/ }));
-    expect(yourCardNames()).toEqual(['American Express Preferred Rewards Gold Credit Card', 'Revolut Ultra']);
   });
 });

@@ -2,6 +2,7 @@
   "id": "natwest-reward-credit",
   "issuer": "natwest",
   "name": "NatWest Reward Credit Card",
+  "aliases": ["Nat West"],
   "network": "mastercard",
   "type": "credit",
   "currencyId": "natwest-rewards",

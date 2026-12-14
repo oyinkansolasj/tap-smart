@@ -102,6 +102,7 @@ const card = z
     id,
     issuer: z.enum(['natwest', 'revolut', 'amex']),
     name: z.string().min(1),
+    aliases: z.array(z.string().min(1)).optional(),
     plan: z.string().min(1).optional(),
     network: z.enum(['visa', 'mastercard', 'amex']),
     type: z.enum(['credit', 'debit']),

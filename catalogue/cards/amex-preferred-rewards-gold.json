@@ -2,6 +2,7 @@
   "id": "amex-preferred-rewards-gold",
   "issuer": "amex",
   "name": "American Express Preferred Rewards Gold Credit Card",
+  "aliases": ["Amex", "Amex Gold"],
   "network": "amex",
   "type": "credit",
   "currencyId": "amex-membership-rewards",

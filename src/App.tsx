@@ -1,7 +1,16 @@
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
-import { searchCards, WALLET_CARDS, type Bank, type WalletCard } from "./cardSearch.ts";
+// Loads the card catalogue and the user's saved setup, then shows the screens:
+// no cards saved yet -> setup (goal, then cards); otherwise -> "where are you paying?" -> results.
 
-type Goal = "value" | "cash" | "points";
+import { useEffect, useState, type FormEvent } from "react";
+import { CatalogueContext } from "./catalogueContext.ts";
+import { CardsScreen } from "./components/CardsScreen.tsx";
+import { GoalScreen } from "./components/GoalScreen.tsx";
+import { Icon, Shell } from "./components/Shell.tsx";
+import { fetchCatalogue } from "./catalogue.ts";
+import { getPreferences, listCards, saveSetup } from "./db/db.ts";
+import type { Catalogue, UserPreferences } from "./engine/types.ts";
+import { choiceFor, goalFor, type GoalChoice } from "./goals.ts";
+
 type Screen = "goal" | "cards" | "finder" | "results";
 type Category = "groceries" | "dining" | "travel" | "transport" | "general";
 type CardId =
@@ -13,6 +22,9 @@ type CardId =
   | "revolut";
 type RevolutPlan = "none" | "standard" | "plus" | "premium" | "metal" | "ultra";
 
+// TEMPORARY until step 3c: the results screen still uses the Figma mock-up's made-up rates below,
+// which use their own card ids. mockSetup() turns the real setup into that shape. All of it goes in 3c.
+type Goal = "value" | "cash" | "points";
 type Setup = {
   goal: Goal;
   cards: Exclude<CardId, "revolut">[];
@@ -38,30 +50,7 @@ type Result = {
   color: string;
 };
 
-const SETUP_KEY = "which-card-setup";
 const PAYMENTS_KEY = "which-card-payments";
-
-// Plain-language reward goals. "Money back" comes first and is the default: most people
-// don't plan to spend points on flights, and every kind of points here mostly ends up as Avios.
-const goals: { id: Goal; title: string; description: string }[] = [
-  {
-    id: "cash",
-    title: "Money back",
-    description:
-      "Cash off your shopping, bills and travel. Best if you're not planning to use points for flights.",
-  },
-  {
-    id: "value",
-    title: "Money or points, whichever is worth more",
-    description: "Points can be swapped for flights and hotels. We count them at about 1p each.",
-  },
-  {
-    id: "points",
-    title: "I'm saving up for flights",
-    description:
-      "We'll favour cards that earn Avios (British Airways points), or points that turn into them.",
-  },
-];
 
 const merchants: { name: string; category: Category }[] = [
   { name: "Tesco", category: "groceries" },
@@ -94,291 +83,6 @@ const rewardRates: Record<
   "natwest-account": { base: 0.01, foreignFee: 0, categories: { dining: 0.015 } },
   revolut: { base: 0.004, foreignFee: 0, categories: { travel: 0.006 } },
 };
-
-const iconPaths = {
-  arrow: "M5 12h14M13 6l6 6-6 6",
-  back: "M19 12H5m6 6-6-6 6-6",
-  check: "m5 12 4 4L19 6",
-  chevron: "m9 18 6-6-6-6",
-  search: "m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
-  globe:
-    "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c2.2-2.46 3.33-5.46 3.38-9C15.33 8.46 14.2 5.46 12 3m0 18c-2.2-2.46-3.33-5.46-3.38-9C8.67 8.46 9.8 5.46 12 3M3.6 9h16.8M3.6 15h16.8",
-  card: "M3 7h18v11H3V7Zm0 4h18M7 15h3",
-  spark:
-    "m12 3 1.2 4.1a5 5 0 0 0 3.4 3.4l4.1 1.2-4.1 1.2a5 5 0 0 0-3.4 3.4L12 20.4l-1.2-4.1a5 5 0 0 0-3.4-3.4l-4.1-1.2 4.1-1.2a5 5 0 0 0 3.4-3.4L12 3Z",
-};
-
-function Icon({ name, size = 20 }: { name: keyof typeof iconPaths; size?: number }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={iconPaths[name]} />
-    </svg>
-  );
-}
-
-function Logo() {
-  return (
-    <div className="logo" aria-label="Which card?">
-      <span className="logo-mark">
-        <Icon name="card" size={19} />
-      </span>
-      <span>Which card?</span>
-    </div>
-  );
-}
-
-function Shell({ step, children }: { step?: number; children: ReactNode }) {
-  return (
-    <main className="app-shell">
-      <header className="topbar">
-        <Logo />
-        {step && (
-          <div className="step-marker" aria-label={`Setup step ${step} of 2`}>
-            <span className={step >= 1 ? "active" : ""} />
-            <span className={step >= 2 ? "active" : ""} />
-            <b>{step}/2</b>
-          </div>
-        )}
-      </header>
-      {children}
-      <footer>Rewards estimates are for guidance only.</footer>
-    </main>
-  );
-}
-
-function GoalScreen({
-  selected,
-  onSelect,
-  onNext,
-  onCancel,
-  canCancel,
-}: {
-  selected: Goal;
-  onSelect: (goal: Goal) => void;
-  onNext: () => void;
-  onCancel: () => void;
-  canCancel: boolean;
-}) {
-  return (
-    <Shell step={1}>
-      <section className="screen goal-screen">
-        <div className="eyebrow">Set up your wallet</div>
-        <h1>What do you want back from your cards?</h1>
-        <p className="intro">
-          Whatever you pick, we still find the best card for each thing you buy. You can change this any time.
-        </p>
-        <div className="goal-grid" role="radiogroup" aria-label="Rewards preference">
-          {goals.map((goal, index) => (
-            <button
-              className={`goal-card ${selected === goal.id ? "selected" : ""}`}
-              key={goal.id}
-              role="radio"
-              aria-checked={selected === goal.id}
-              onClick={() => onSelect(goal.id)}
-            >
-              <span className="goal-number">0{index + 1}</span>
-              <span className="selection-dot">
-                <Icon name="check" size={14} />
-              </span>
-              <strong>{goal.title}</strong>
-              <span>{goal.description}</span>
-            </button>
-          ))}
-        </div>
-        <div className="actions centered">
-          {canCancel && (
-            <button className="text-button" onClick={onCancel}>
-              Cancel
-            </button>
-          )}
-          <button className="primary-button" onClick={onNext}>
-            Next <Icon name="arrow" size={18} />
-          </button>
-        </div>
-      </section>
-    </Shell>
-  );
-}
-
-const BRAND_MARKS: Record<Bank, { monogram: string; className: string }> = {
-  "American Express": { monogram: "A", className: "amex" },
-  NatWest: { monogram: "N", className: "natwest" },
-  Revolut: { monogram: "R", className: "revolut" },
-};
-
-function BrandMark({ bank }: { bank: Bank }) {
-  const mark = BRAND_MARKS[bank];
-  return (
-    <span className={`brand-mark ${mark.className}`} aria-hidden="true">
-      {mark.monogram}
-    </span>
-  );
-}
-
-// The wallet ids of the cards in a setup, in the order they were added (the Revolut plan last).
-function walletIds(setup: Setup): string[] {
-  return setup.revolut === "none" ? [...setup.cards] : [...setup.cards, `revolut-${setup.revolut}`];
-}
-
-function CardsScreen({
-  setup,
-  onChange,
-  onBack,
-  onCancel,
-  onSave,
-  canCancel,
-}: {
-  setup: Setup;
-  onChange: (setup: Setup) => void;
-  onBack: () => void;
-  onCancel: () => void;
-  onSave: () => void;
-  canCancel: boolean;
-}) {
-  const [query, setQuery] = useState("");
-  // Told to screen readers too, e.g. "Switched from Revolut Plus to Revolut Metal."
-  const [notice, setNotice] = useState("");
-  const added = walletIds(setup)
-    .map((id) => WALLET_CARDS.find((card) => card.id === id))
-    .filter((card): card is WalletCard => card !== undefined);
-  const isAdded = (card: WalletCard) => added.some((a) => a.id === card.id);
-  const results = searchCards(query);
-
-  const add = (card: WalletCard) => {
-    if (card.plan) {
-      const previous = added.find((a) => a.plan);
-      setNotice(previous ? `Switched from ${previous.name} to ${card.name}.` : `Added ${card.name}.`);
-      onChange({ ...setup, revolut: card.plan as RevolutPlan });
-    } else {
-      setNotice(`Added ${card.name}.`);
-      onChange({ ...setup, cards: [...setup.cards, card.id as Exclude<CardId, "revolut">] });
-    }
-  };
-  const remove = (card: WalletCard) => {
-    setNotice(`Removed ${card.name}.`);
-    onChange(
-      card.plan
-        ? { ...setup, revolut: "none" }
-        : { ...setup, cards: setup.cards.filter((id) => id !== card.id) },
-    );
-  };
-
-  return (
-    <Shell step={2}>
-      <section className="screen cards-screen">
-        <div className="eyebrow">Build your wallet</div>
-        <h1>Which cards do you have?</h1>
-        <p className="intro">Search for each card you pay with. You can update this later.</p>
-
-        <div className="wallet-panel">
-          <h2 className="wallet-label" id="your-cards-label">
-            Your cards
-          </h2>
-          {added.length === 0 ? (
-            <p className="wallet-empty">No cards yet. Search below to add one.</p>
-          ) : (
-            <ul className="wallet-list" aria-labelledby="your-cards-label">
-              {added.map((card) => (
-                <li className="wallet-row" key={card.id}>
-                  <BrandMark bank={card.bank} />
-                  <span className="wallet-name">
-                    <strong>{card.name}</strong>
-                    <small>{card.kind}</small>
-                  </span>
-                  <button
-                    type="button"
-                    className="remove-button"
-                    aria-label={`Remove ${card.name}`}
-                    onClick={() => remove(card)}
-                  >
-                    ✕
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div className="field card-search">
-            <label htmlFor="card-search">Search your bank or card</label>
-            <div className="input-wrap">
-              <Icon name="search" size={19} />
-              <input
-                id="card-search"
-                type="search"
-                autoComplete="off"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setNotice("");
-                }}
-                placeholder="e.g. Amex, NatWest, Revolut"
-              />
-            </div>
-          </div>
-
-          {query.trim() !== "" &&
-            (results.length === 0 ? (
-              <p className="search-empty">We don't support that card yet.</p>
-            ) : (
-              <ul className="search-results" aria-label="Search results">
-                {results.map((card) => (
-                  <li className="wallet-row" key={card.id}>
-                    <BrandMark bank={card.bank} />
-                    <span className="wallet-name">
-                      <strong>{card.name}</strong>
-                      <small>{card.plan ? `${card.kind} · plan` : card.kind}</small>
-                    </span>
-                    {isAdded(card) ? (
-                      <span className="added-tag">
-                        <Icon name="check" size={13} /> Added
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="add-button"
-                        aria-label={`Add ${card.name}`}
-                        onClick={() => add(card)}
-                      >
-                        + Add
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ))}
-
-          <p className="wallet-notice" role="status">
-            {notice}
-          </p>
-        </div>
-
-        <div className="actions setup-actions">
-          <button className="secondary-button" onClick={onBack}>
-            <Icon name="back" size={17} /> Back
-          </button>
-          {canCancel && (
-            <button className="text-button" onClick={onCancel}>
-              Cancel
-            </button>
-          )}
-          <button className="primary-button" onClick={onSave} disabled={added.length === 0}>
-            Save setup <Icon name="check" size={17} />
-          </button>
-        </div>
-      </section>
-    </Shell>
-  );
-}
 
 function FinderScreen({
   recent,
@@ -672,15 +376,6 @@ function buildResults(setup: Setup, payment: PaymentInput): Result[] {
     .sort((a, b) => b.reward - a.reward);
 }
 
-function loadSetup(): Setup | null {
-  try {
-    const value = localStorage.getItem(SETUP_KEY);
-    return value ? (JSON.parse(value) as Setup) : null;
-  } catch {
-    return null;
-  }
-}
-
 function loadRecent(): string[] {
   try {
     const value = localStorage.getItem(PAYMENTS_KEY);
@@ -692,25 +387,119 @@ function loadRecent(): string[] {
   }
 }
 
+// TEMPORARY until step 3c: the mock-up's ids for the catalogue's cards.
+const MOCK_IDS: Record<string, Exclude<CardId, "revolut">> = {
+  "amex-british-airways": "ba-amex",
+  "amex-platinum-cashback-everyday": "amex-cashback",
+  "amex-preferred-rewards-gold": "amex-gold",
+  "natwest-reward-credit": "natwest-credit",
+  "natwest-reward-debit": "natwest-account",
+};
+
+function mockSetup(walletIds: string[], goal: GoalChoice): Setup {
+  const plan = walletIds.find((id) => id.startsWith("revolut-"))?.slice("revolut-".length);
+  return {
+    goal: goal === "flights" ? "points" : goal,
+    cards: walletIds.flatMap((id) => (MOCK_IDS[id] ? [MOCK_IDS[id]] : [])),
+    revolut: (plan as RevolutPlan | undefined) ?? "none",
+  };
+}
+
+type Saved = { catalogue: Catalogue; walletIds: string[]; preferences: UserPreferences };
+type Draft = { goal: GoalChoice; walletIds: string[] };
+
+type State =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; saved: Saved };
+
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 export default function App() {
-  const storedSetup = useMemo(loadSetup, []);
-  const [screen, setScreen] = useState<Screen>(storedSetup ? "finder" : "goal");
-  const [hasSavedSetup, setHasSavedSetup] = useState(Boolean(storedSetup));
-  const [setup, setSetup] = useState<Setup>(
-    storedSetup ?? { goal: "cash", cards: [], revolut: "none" },
-  );
+  const [state, setState] = useState<State>({ status: "loading" });
+  const [screen, setScreen] = useState<Screen>("goal");
+  // The setup being edited. It only replaces the saved setup when "Save setup" works.
+  const [draft, setDraft] = useState<Draft>({ goal: "cash", walletIds: [] });
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [payment, setPayment] = useState<PaymentInput | null>(null);
   const [recent, setRecent] = useState<string[]>(loadRecent);
 
   useEffect(() => {
     document.title = "Which card?";
+    let cancelled = false;
+    Promise.all([fetchCatalogue(), listCards(), getPreferences()])
+      .then(([catalogue, cards, preferences]) => {
+        if (cancelled) return;
+        // Ignore saved cards that are no longer in the catalogue, so ranking never sees an unknown card.
+        const walletIds = cards.map((c) => c.cardId).filter((id) => catalogue.cards.some((c) => c.id === id));
+        setState({ status: "ready", saved: { catalogue, walletIds, preferences } });
+        setDraft({ goal: choiceFor(preferences.goal), walletIds });
+        setScreen(walletIds.length > 0 ? "finder" : "goal");
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setState({ status: "error", message: errorMessage(error) });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  if (state.status === "loading") {
+    return (
+      <Shell>
+        <section className="screen">
+          <p className="intro" role="status">
+            Loading your cards…
+          </p>
+        </section>
+      </Shell>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <Shell>
+        <section className="screen">
+          <h1>Something went wrong</h1>
+          <p className="intro" role="alert">
+            {state.message}
+          </p>
+          <div className="actions centered">
+            <button type="button" className="primary-button" onClick={() => window.location.reload()}>
+              Reload
+            </button>
+          </div>
+        </section>
+      </Shell>
+    );
+  }
+
+  const { saved } = state;
+  const hasSavedSetup = saved.walletIds.length > 0;
+
+  const openSetup = () => {
+    setDraft({ goal: choiceFor(saved.preferences.goal), walletIds: saved.walletIds });
+    setSaveError(null);
+    setScreen("goal");
+  };
   const cancelSetup = () => setScreen("finder");
-  const saveSetup = () => {
-    localStorage.setItem(SETUP_KEY, JSON.stringify(setup));
-    setHasSavedSetup(true);
-    setScreen("finder");
+  const save = async () => {
+    // Keep the user's own point values; only the goal comes from this screen.
+    const preferences: UserPreferences = { ...saved.preferences, goal: goalFor(draft.goal) };
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await saveSetup(draft.walletIds, preferences);
+      setState({ status: "ready", saved: { ...saved, walletIds: draft.walletIds, preferences } });
+      setScreen("finder");
+    } catch {
+      setSaveError(
+        "Your setup could not be saved on this device. Check the browser is not in private mode, then try again.",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
   const recordPayment = (result: Result) => {
     if (!payment) return;
@@ -724,47 +513,51 @@ export default function App() {
     setRecent([...new Set(next.map((item: { merchant: string }) => item.merchant))]);
   };
 
+  let page;
   if (screen === "goal") {
-    return (
+    page = (
       <GoalScreen
-        selected={setup.goal}
-        onSelect={(goal) => setSetup({ ...setup, goal })}
+        selected={draft.goal}
+        onSelect={(goal) => setDraft({ ...draft, goal })}
         onNext={() => setScreen("cards")}
         onCancel={cancelSetup}
         canCancel={hasSavedSetup}
       />
     );
-  }
-  if (screen === "cards") {
-    return (
+  } else if (screen === "cards") {
+    page = (
       <CardsScreen
-        setup={setup}
-        onChange={setSetup}
+        cards={saved.catalogue.cards}
+        walletIds={draft.walletIds}
+        onChange={(walletIds) => setDraft({ ...draft, walletIds })}
         onBack={() => setScreen("goal")}
         onCancel={cancelSetup}
-        onSave={saveSetup}
+        onSave={save}
         canCancel={hasSavedSetup}
+        saving={saving}
+        error={saveError}
       />
     );
-  }
-  if (screen === "results" && payment) {
-    return (
+  } else if (screen === "results" && payment) {
+    page = (
       <ResultsScreen
         payment={payment}
-        results={buildResults(setup, payment)}
+        results={buildResults(mockSetup(saved.walletIds, choiceFor(saved.preferences.goal)), payment)}
         onBack={() => setScreen("finder")}
         onPaid={recordPayment}
       />
     );
+  } else {
+    page = (
+      <FinderScreen
+        recent={recent}
+        onSetup={openSetup}
+        onFind={(input) => {
+          setPayment(input);
+          setScreen("results");
+        }}
+      />
+    );
   }
-  return (
-    <FinderScreen
-      recent={recent}
-      onSetup={() => setScreen("goal")}
-      onFind={(input) => {
-        setPayment(input);
-        setScreen("results");
-      }}
-    />
-  );
+  return <CatalogueContext.Provider value={saved.catalogue}>{page}</CatalogueContext.Provider>;
 }
