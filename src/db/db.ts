@@ -4,6 +4,7 @@
 
 import { Dexie, type EntityTable } from 'dexie';
 import type { Category, IsoDate, Pence, UserCard, UserPreferences } from '../engine/types.ts';
+import { normalise } from '../till.ts';
 
 // A card the user has, plus when they added it (so the list keeps its order).
 export interface StoredCard extends UserCard {
@@ -27,6 +28,8 @@ export interface LoggedPurchase {
   amountPence: Pence;
   // Missing when the shop wasn't in the catalogue and the user picked a category instead.
   shopId?: string;
+  // The name the user typed for a place that isn't in the catalogue, if they typed one.
+  placeName?: string;
   category: Category;
   foreignCurrency: boolean;
   cardId: string;
@@ -36,11 +39,24 @@ export interface LoggedPurchase {
   valuePence: number;
 }
 
+// A place the user has looked up with "Find best card": a shop from the catalogue, or one of their own
+// (a name they typed, with the category they chose). Recent shows the newest ones.
+export type Place = { key: string; lastUsedAt: string } & (
+  | { shopId: string; name?: never; category?: never }
+  | { shopId?: never; name: string; category: Category }
+);
+
+// One row per shop or own place. Own places with the same name, ignoring case, spaces and
+// punctuation ("Joe's Café", "joes cafe"), are the same place.
+const shopKey = (shopId: string) => `shop:${shopId}`;
+const ownPlaceKey = (name: string) => `place:${normalise(name)}`;
+
 export class WhichCardDB extends Dexie {
   // `declare` (not `!`) so the class fields don't overwrite the tables Dexie sets up.
   declare cards: EntityTable<StoredCard, 'cardId'>;
   declare preferences: EntityTable<StoredPreferences, 'id'>;
   declare purchases: EntityTable<LoggedPurchase, 'id'>;
+  declare places: EntityTable<Place, 'key'>;
 
   constructor(name = 'which-card') {
     super(name);
@@ -54,6 +70,19 @@ export class WhichCardDB extends Dexie {
     this.version(2).stores({
       purchases: '++id, loggedAt, shopId, cardId',
     });
+    // v3: places looked up, for Recent and the user's own places. Shops already paid at are copied
+    // in, so Recent doesn't go empty after the upgrade.
+    this.version(3)
+      .stores({ places: 'key, lastUsedAt' })
+      .upgrade(async (tx) => {
+        const latest = new Map<string, string>();
+        await tx.table<LoggedPurchase>('purchases').each((p) => {
+          if (p.shopId && p.loggedAt > (latest.get(p.shopId) ?? '')) latest.set(p.shopId, p.loggedAt);
+        });
+        await tx
+          .table<Place>('places')
+          .bulkPut([...latest].map(([shopId, lastUsedAt]) => ({ key: shopKey(shopId), shopId, lastUsedAt })));
+      });
   }
 }
 
@@ -105,15 +134,33 @@ export async function logPurchase(purchase: Omit<LoggedPurchase, 'id' | 'loggedA
   await db.purchases.add({ ...purchase, loggedAt: new Date().toISOString() });
 }
 
-// Shops the user has paid at, most recent first, each once.
-export async function recentShopIds(limit = 6): Promise<string[]> {
-  const ids: string[] = [];
-  // Only look at recent purchases, so this stays fast however long the history gets.
-  for (const p of await db.purchases.orderBy('loggedAt').reverse().limit(200).toArray()) {
-    if (p.shopId && !ids.includes(p.shopId)) ids.push(p.shopId);
-    if (ids.length === limit) break;
-  }
-  return ids;
+// Places
+
+// Every place looked up, most recent first.
+export async function listPlaces(): Promise<Place[]> {
+  return db.places.orderBy('lastUsedAt').reverse().toArray();
+}
+
+// Notes that a catalogue shop was just looked up.
+export async function rememberShop(shopId: string, now = new Date()): Promise<void> {
+  await db.places.put({ key: shopKey(shopId), shopId, lastUsedAt: now.toISOString() });
+}
+
+// Saves a place the user typed, with the category they chose. If it's already saved, the name is kept
+// as first typed and the category is updated.
+export async function rememberOwnPlace(name: string, category: Category, now = new Date()): Promise<void> {
+  const key = ownPlaceKey(name);
+  if (!key.slice('place:'.length)) throw new Error('a place needs a name');
+  await db.transaction('rw', db.places, async () => {
+    const existing = await db.places.get(key);
+    const savedName = existing?.name ?? name.trim();
+    await db.places.put({ key, name: savedName, category, lastUsedAt: now.toISOString() });
+  });
+}
+
+// Forgets a place. Purchases already logged there are kept.
+export async function forgetPlace(key: string): Promise<void> {
+  await db.places.delete(key);
 }
 
 // Setup screen

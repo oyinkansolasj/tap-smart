@@ -6,7 +6,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App.tsx';
-import { addCard, db, getPreferences, listCards, logPurchase, savePreferences } from './db/db.ts';
+import { addCard, db, getPreferences, listCards, listPlaces, rememberOwnPlace, rememberShop, savePreferences } from './db/db.ts';
 import { realCatalogue } from './test/realCatalogue.ts';
 
 const serveCatalogue = (body: unknown = realCatalogue, status = 200) =>
@@ -54,17 +54,17 @@ describe('starting the app', () => {
     expect(await finderHeading()).toBeTruthy();
   });
 
-  it('shows recent shops from the purchases saved on the device', async () => {
+  it('shows recent places saved on the device, skipping shops no longer in the catalogue', async () => {
     await addCard({ cardId: 'natwest-reward-credit' });
-    const purchase = { amountPence: 500, foreignCurrency: false, cardId: 'natwest-reward-credit', ruleId: null, currencyId: 'natwest-rewards', rewardUnits: 0, valuePence: 0 };
-    await logPurchase({ ...purchase, date: '2026-12-01', shopId: 'tesco', category: 'supermarket' });
-    await logPurchase({ ...purchase, date: '2026-12-02', category: 'dining' });
-    await logPurchase({ ...purchase, date: '2026-12-03', shopId: 'a-shop-that-was-removed', category: 'other' });
-    await logPurchase({ ...purchase, date: '2026-12-04', shopId: 'tfl', category: 'public_transport' });
+    const at = (day: number) => new Date(`2026-12-0${day}T10:00:00Z`);
+    await rememberShop('tesco', at(1));
+    await rememberOwnPlace("Joe's Café", 'dining', at(2));
+    await rememberShop('a-shop-that-was-removed', at(3));
+    await rememberShop('tfl', at(4));
     render(<App />);
 
     const recent = (await screen.findByText('Recent')).parentElement!;
-    expect([...recent.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Transport for London', 'Tesco']);
+    expect([...recent.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Transport for London', "Joe's Café", 'Tesco']);
   });
 
   it('ignores a saved card that is no longer in the catalogue', async () => {
@@ -194,5 +194,71 @@ describe('setup', () => {
     await user.click(screen.getByRole('button', { name: /Save setup/ }));
     expect((await screen.findByRole('alert')).textContent).toContain('could not be saved');
     expect(screen.getByRole('heading', { name: 'Which cards do you have?' })).toBeTruthy();
+  });
+});
+
+describe('remembering places', () => {
+  async function find(user: ReturnType<typeof userEvent.setup>, where: string, amount: string, category?: string) {
+    if (where) await user.type(screen.getByRole('textbox', { name: 'Where are you paying?' }), where);
+    if (category) await user.selectOptions(screen.getByRole('combobox', { name: 'Category' }), category);
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), amount);
+    await user.click(screen.getByRole('button', { name: /Find best card/ }));
+    await screen.findByRole('heading', { name: 'Best card' });
+    await user.click(screen.getByRole('button', { name: /New payment/ }));
+    await finderHeading();
+  }
+
+  it('remembers a place you typed when you find a card for it, without tapping "Paid with this"', async () => {
+    await addCard({ cardId: 'natwest-reward-credit' });
+    const user = userEvent.setup();
+    render(<App />);
+    await finderHeading();
+
+    await find(user, "Joe's Café", '6.40', 'dining');
+    const recent = (await screen.findByText('Recent')).parentElement!;
+    expect(within(recent).getByRole('button', { name: "Joe's Café" })).toBeTruthy();
+    expect(await listPlaces()).toMatchObject([{ key: 'place:joescafe', name: "Joe's Café", category: 'dining' }]);
+
+    // Next time, typing part of the name suggests it with its category.
+    await user.type(screen.getByRole('textbox', { name: 'Where are you paying?' }), 'jo');
+    const shops = screen.getByRole('list', { name: 'Shops' });
+    expect(within(shops).getByText('Eating out · Yours')).toBeTruthy();
+  });
+
+  it('puts catalogue shops in Recent when you find a card for them', async () => {
+    await addCard({ cardId: 'natwest-reward-credit' });
+    const user = userEvent.setup();
+    render(<App />);
+    await finderHeading();
+
+    await find(user, 'Tesco', '40');
+    const recent = (await screen.findByText('Recent')).parentElement!;
+    expect(within(recent).getByRole('button', { name: 'Tesco' })).toBeTruthy();
+  });
+
+  it('does not remember anything when only a category is chosen', async () => {
+    await addCard({ cardId: 'natwest-reward-credit' });
+    const user = userEvent.setup();
+    render(<App />);
+    await finderHeading();
+
+    await find(user, '', '5', 'dining');
+    expect(await listPlaces()).toEqual([]);
+    expect(screen.queryByText('Recent')).toBeNull();
+  });
+
+  it('forgets a place from the suggestions, on screen and on the device', async () => {
+    await addCard({ cardId: 'natwest-reward-credit' });
+    await rememberOwnPlace('Amaro', 'dining');
+    const user = userEvent.setup();
+    render(<App />);
+    await finderHeading();
+    expect(within(screen.getByText('Recent').parentElement!).getByRole('button', { name: 'Amaro' })).toBeTruthy();
+
+    await user.type(screen.getByRole('textbox', { name: 'Where are you paying?' }), 'ama');
+    await user.click(screen.getByRole('button', { name: 'Forget Amaro' }));
+    expect(screen.queryByText('Recent')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Forget Amaro' })).toBeNull();
+    await vi.waitFor(async () => expect(await listPlaces()).toEqual([]));
   });
 });
