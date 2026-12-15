@@ -2,7 +2,8 @@
 // and "Paid with this" to save the purchase on the device.
 
 import { useState, type CSSProperties } from "react";
-import type { Card, Catalogue, RankedCard } from "../engine/types.ts";
+import { hasIntroOffer, introEndMonth } from "../cardDates.ts";
+import type { Card, Catalogue, RankedCard, UserCard } from "../engine/types.ts";
 import { formatMoney, formatReward } from "../till.ts";
 import type { PurchaseRequest } from "./FinderScreen.tsx";
 import { Icon, Shell } from "./Shell.tsx";
@@ -28,6 +29,17 @@ function reasonText(result: RankedCard, card: Card): string {
   return parts.join(" ");
 }
 
+// About the card's intro offer: when it ends if it's being used, or how to include it if the app
+// doesn't know when the user got the card. Nothing once the offer has ended.
+function introNote(result: RankedCard, card: Card, userCard: UserCard | undefined): string | null {
+  const rule = result.ruleId ? card.rules.find((r) => r.id === result.ruleId) : undefined;
+  if (rule?.introWindow && userCard?.openedOn) return `Intro offer ends in ${introEndMonth(rule, userCard.openedOn)}.`;
+  if (hasIntroOffer(card) && !userCard?.openedOn) {
+    return 'This card has an intro offer. To include it, add when you got the card in "Update card setup".';
+  }
+  return null;
+}
+
 // Links to the issuer's published terms for the rule that applied (or the card, if no rule matched).
 function termsUrls(result: RankedCard, card: Card): string[] {
   const rule = result.ruleId ? card.rules.find((r) => r.id === result.ruleId) : undefined;
@@ -38,6 +50,7 @@ export function ResultsScreen({
   catalogue,
   request,
   results,
+  userCards,
   onBack,
   onPaid,
 }: {
@@ -45,6 +58,8 @@ export function ResultsScreen({
   request: PurchaseRequest;
   // From rank(): best first, cards the shop doesn't accept last.
   results: RankedCard[];
+  // The user's saved cards, for their opening dates.
+  userCards: UserCard[];
   onBack: () => void;
   // Saves the purchase. Rejects if it couldn't be saved.
   onPaid: (result: RankedCard) => Promise<void>;
@@ -93,6 +108,7 @@ export function ResultsScreen({
             const declined = result.acceptance === "no";
             const winner = index === 0 && best;
             const urls = termsUrls(result, card);
+            const intro = introNote(result, card, userCards.find((c) => c.cardId === card.id));
             return (
               <li
                 className={`result-card${winner ? " winner" : ""}${declined ? " declined" : ""}`}
@@ -121,6 +137,7 @@ export function ResultsScreen({
                   <p>
                     <b>Why:</b> {reasonText(result, card)}
                   </p>
+                  {intro && <p className="intro-note">{intro}</p>}
                   {result.warnings.length > 0 && (
                     <ul className="result-warnings" aria-label="Warnings">
                       {result.warnings.map((warning) => (

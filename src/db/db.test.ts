@@ -80,7 +80,7 @@ describe('saving the setup screen', () => {
     await addCard({ cardId: 'revolut-plus' });
 
     const goal = { goal: { kind: 'cash_only' as const }, pencePerUnitOverrides: {} };
-    await saveSetup(['natwest-reward-credit', 'revolut-metal'], goal);
+    await saveSetup([{ cardId: 'natwest-reward-credit', openedOn: '2025-03-01' }, { cardId: 'revolut-metal' }], goal);
 
     const cards = await listCards();
     expect(cards.map((c) => c.cardId).sort()).toEqual(['natwest-reward-credit', 'revolut-metal']);
@@ -92,10 +92,27 @@ describe('saving the setup screen', () => {
     expect(await getPreferences()).toEqual(goal);
   });
 
+  it('saves, changes and clears opening dates', async () => {
+    const goal = { goal: { kind: 'cash_only' as const }, pencePerUnitOverrides: {} };
+    await addCard({ cardId: 'amex-platinum-cashback-everyday', openedOn: '2025-03-01', spendThisPeriodPence: 5000 });
+
+    await saveSetup([{ cardId: 'amex-platinum-cashback-everyday', openedOn: '2026-06-01' }, { cardId: 'revolut-metal', openedOn: '2024-01-01' }], goal);
+    expect(await listCards()).toEqual([
+      { cardId: 'amex-platinum-cashback-everyday', openedOn: '2026-06-01', spendThisPeriodPence: 5000 },
+      { cardId: 'revolut-metal', openedOn: '2024-01-01' },
+    ]);
+
+    await saveSetup([{ cardId: 'amex-platinum-cashback-everyday' }, { cardId: 'revolut-metal' }], goal);
+    expect(await listCards()).toEqual([
+      { cardId: 'amex-platinum-cashback-everyday', spendThisPeriodPence: 5000 },
+      { cardId: 'revolut-metal' },
+    ]);
+  });
+
   it('saves nothing if any part fails', async () => {
     await addCard({ cardId: 'revolut-plus' });
     // A card id that IndexedDB can't use as a key makes the add fail part-way through.
-    await expect(saveSetup([null as unknown as string], { goal: { kind: 'cash_only' }, pencePerUnitOverrides: {} })).rejects.toThrow();
+    await expect(saveSetup([{ cardId: null as unknown as string }], { goal: { kind: 'cash_only' }, pencePerUnitOverrides: {} })).rejects.toThrow();
     expect(await listCards()).toEqual([{ cardId: 'revolut-plus' }]);
     expect(await getPreferences()).toEqual(DEFAULT_PREFERENCES);
   });

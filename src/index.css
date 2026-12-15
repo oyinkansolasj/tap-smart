@@ -417,6 +417,54 @@ input:checked + .control {
   background: #19211c;
 }
 
+/* Cards with an intro offer ask when the user got them, on a line under the card. */
+.wallet-list .wallet-row:has(.date-field) {
+  flex-wrap: wrap;
+}
+
+.date-field {
+  flex: 1 0 100%;
+  margin: 2px 0 2px 38px;
+  padding: 0;
+  border: 0;
+}
+
+.date-field legend {
+  margin-bottom: 5px;
+  padding: 0;
+  color: #c8d0ca;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.date-selects {
+  display: flex;
+  gap: 6px;
+}
+
+.date-selects select {
+  width: auto;
+  min-width: 92px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #303b33;
+  border-radius: 7px;
+  background: #151b17;
+  font-size: 12px;
+  appearance: auto;
+}
+
+.date-selects select:focus {
+  border-color: #62e48c;
+}
+
+.date-field small {
+  display: block;
+  margin-top: 4px;
+  color: #758078;
+  font-size: 10px;
+}
+
 .search-results .wallet-row:hover {
   background: #202922;
 }
@@ -886,6 +934,13 @@ select {
 
 .result-info a:hover {
   text-decoration: underline;
+}
+
+.intro-note {
+  margin: 0 0 3px;
+  color: #62e48c;
+  font-size: 9px;
+  line-height: 1.35;
 }
 
 .result-warnings {

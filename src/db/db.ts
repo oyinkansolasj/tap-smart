@@ -118,16 +118,28 @@ export async function recentShopIds(limit = 6): Promise<string[]> {
 
 // Setup screen
 
-// Saves the setup screen in one go: the ticked cards and the goal. Cards that were already added keep
-// their details (opening date, spend so far); unticked cards are removed. Either all of it is saved or none.
-export async function saveSetup(cardIds: string[], preferences: UserPreferences): Promise<void> {
-  const keep = new Set(cardIds);
+// A card on the setup screen: which card, and when the user got it (if they said).
+export interface SetupCard {
+  cardId: string;
+  openedOn?: IsoDate;
+}
+
+// Saves the setup screen in one go: the user's cards and the goal. Each card's opening date is set to
+// what the screen says (removed if it says none); other details of cards already added (spend so far)
+// are kept. Cards no longer listed are removed. Either all of it is saved or none.
+export async function saveSetup(cards: SetupCard[], preferences: UserPreferences): Promise<void> {
   await db.transaction('rw', db.cards, db.preferences, async () => {
     const existing = await db.cards.toArray();
-    const have = new Set(existing.map((c) => c.cardId));
+    const keep = new Set(cards.map((c) => c.cardId));
     await db.cards.bulkDelete(existing.filter((c) => !keep.has(c.cardId)).map((c) => c.cardId));
     const now = new Date().toISOString();
-    await db.cards.bulkAdd([...keep].filter((id) => !have.has(id)).map((cardId) => ({ cardId, addedAt: now })));
+    const rows = cards.map(({ cardId, openedOn }) => {
+      const row: StoredCard = { ...(existing.find((c) => c.cardId === cardId) ?? { cardId, addedAt: now }) };
+      if (openedOn) row.openedOn = openedOn;
+      else delete row.openedOn;
+      return row;
+    });
+    await db.cards.bulkPut(rows);
     await db.preferences.put({ ...preferences, id: 'me' });
   });
 }

@@ -1,8 +1,10 @@
 // Setup step 2: "Which cards do you have?" Shows the user's cards and a search for adding more.
 
 import { useState } from "react";
+import { earlierThanListed, hasIntroOffer, MONTH_NAMES, openedOnFor, YEARS_LISTED } from "../cardDates.ts";
 import { addToWallet, BANK_NAMES, cardKind, isPlan, searchCards } from "../cardSearch.ts";
-import type { Card, CardIssuer } from "../engine/types.ts";
+import type { Card, CardIssuer, IsoDate } from "../engine/types.ts";
+import { todayLocal } from "../till.ts";
 import { Icon, Shell } from "./Shell.tsx";
 
 // Brand colours for the banks the Figma design has. Other banks get the default mark colour.
@@ -25,10 +27,74 @@ function CardName({ card }: { card: Card }) {
   );
 }
 
+// "When did you get this card?" Month and year only. Both can be left blank; the date only counts once
+// both are picked (or the year is "Earlier", where the month doesn't matter for an intro offer).
+function CardDateField({
+  card,
+  value,
+  today,
+  onChange,
+}: {
+  card: Card;
+  value: IsoDate | undefined;
+  today: IsoDate;
+  onChange: (openedOn: IsoDate | undefined) => void;
+}) {
+  const thisYear = Number(today.slice(0, 4));
+  const thisMonth = Number(today.slice(5, 7));
+  const years = Array.from({ length: YEARS_LISTED }, (_, n) => thisYear - n);
+  // What's picked so far: "" (nothing), a year like "2026", or "earlier"; a month is "1" to "12".
+  const [year, setYear] = useState(() =>
+    !value ? "" : Number(value.slice(0, 4)) < years[years.length - 1] ? "earlier" : value.slice(0, 4),
+  );
+  const [month, setMonth] = useState(() => (value && year !== "earlier" ? String(Number(value.slice(5, 7))) : ""));
+
+  const update = (nextYear: string, nextMonth: string) => {
+    // No future months: picking this year clears a month that hasn't happened yet.
+    if (Number(nextYear) === thisYear && Number(nextMonth) > thisMonth) nextMonth = "";
+    setYear(nextYear);
+    setMonth(nextMonth);
+    if (nextYear === "earlier") onChange(earlierThanListed(today));
+    else if (nextYear && nextMonth) onChange(openedOnFor(Number(nextYear), Number(nextMonth)));
+    else onChange(undefined);
+  };
+
+  return (
+    <fieldset className="date-field" aria-label={`When did you get the ${card.name}?`}>
+      <legend>When did you get this card?</legend>
+      <div className="date-selects">
+        {year !== "earlier" && (
+          <select aria-label="Month" value={month} onChange={(event) => update(year, event.target.value)}>
+            <option value="">Month</option>
+            {MONTH_NAMES.map((name, i) => (
+              <option key={name} value={String(i + 1)} disabled={Number(year) === thisYear && i + 1 > thisMonth}>
+                {name}
+              </option>
+            ))}
+          </select>
+        )}
+        <select aria-label="Year" value={year} onChange={(event) => update(event.target.value, month)}>
+          <option value="">Year</option>
+          {years.map((y) => (
+            <option key={y} value={String(y)}>
+              {y}
+            </option>
+          ))}
+          <option value="earlier">Earlier</option>
+        </select>
+      </div>
+      <small>This card has an intro offer. Leave blank if you're not sure.</small>
+    </fieldset>
+  );
+}
+
 export function CardsScreen({
   cards,
   walletIds,
   onChange,
+  openedOn,
+  onOpenedOnChange,
+  today = todayLocal(),
   onBack,
   onCancel,
   onSave,
@@ -41,6 +107,11 @@ export function CardsScreen({
   // The ids of the user's cards, in the order they were added.
   walletIds: string[];
   onChange: (walletIds: string[]) => void;
+  // When the user got each card, by card id. Only asked for cards with an intro offer.
+  openedOn: Record<string, IsoDate>;
+  onOpenedOnChange: (cardId: string, openedOn: IsoDate | undefined) => void;
+  // Today's date, for the year list and to rule out future months.
+  today?: IsoDate;
   onBack: () => void;
   onCancel: () => void;
   onSave: () => void;
@@ -93,6 +164,14 @@ export function CardsScreen({
                   >
                     ✕
                   </button>
+                  {hasIntroOffer(card) && (
+                    <CardDateField
+                      card={card}
+                      value={openedOn[card.id]}
+                      today={today}
+                      onChange={(date) => onOpenedOnChange(card.id, date)}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

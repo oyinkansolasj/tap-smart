@@ -246,3 +246,41 @@ describe('"Paid with this"', () => {
     expect(screen.getByRole('button', { name: 'Paid with this' })).toHaveProperty('disabled', false);
   });
 });
+
+describe('intro offers', () => {
+  const introNote = (item: HTMLElement) => item.querySelector('.intro-note')?.textContent;
+
+  beforeEach(() => {
+    // Only the date is faked, so typing and clicking still work.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T12:00:00'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('uses the intro rate and says when it ends, for a card opened in the last 12 months', async () => {
+    const user = await openApp([{ cardId: 'amex-cashback', openedOn: '2026-03-01' }]);
+    await findBestCard(user, { category: 'other', amount: '40' });
+    const [amex] = resultItems();
+    expect(reason(amex)).toBe('Why: 2% for 12 months, up to £200');
+    expect(value(amex)).toBe('80p');
+    expect(introNote(amex)).toBe('Intro offer ends in March 2027.');
+  });
+
+  it('uses the normal rate, with no note, once the intro offer has ended', async () => {
+    const user = await openApp([{ cardId: 'amex-cashback', openedOn: '2025-12-01' }]);
+    await findBestCard(user, { category: 'other', amount: '40' });
+    const [amex] = resultItems();
+    expect(reason(amex)).toBe('Why: 0.5% to £10,000, then 1%');
+    expect(introNote(amex)).toBeUndefined();
+  });
+
+  it('says how to include the intro offer when the app does not know when you got the card', async () => {
+    const user = await openApp([{ cardId: 'amex-cashback' }, { cardId: 'natwest-reward-credit' }]);
+    await findBestCard(user, { category: 'other', amount: '40' });
+    const amex = resultItems().find((item) => item.getAttribute('aria-label') === 'Amex Cashback')!;
+    const natwest = resultItems().find((item) => item.getAttribute('aria-label') === 'NatWest Reward Credit Card')!;
+    expect(reason(amex)).toBe('Why: 0.5% to £10,000, then 1%');
+    expect(introNote(amex)).toBe('This card has an intro offer. To include it, add when you got the card in "Update card setup".');
+    expect(introNote(natwest)).toBeUndefined();
+  });
+});

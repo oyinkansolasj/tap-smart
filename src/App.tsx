@@ -11,7 +11,7 @@ import { ResultsScreen } from "./components/ResultsScreen.tsx";
 import { Shell } from "./components/Shell.tsx";
 import { getPreferences, listCards, logPurchase, recentShopIds, saveSetup } from "./db/db.ts";
 import { rank } from "./engine/rank.ts";
-import type { Catalogue, RankedCard, Shop, UserCard, UserPreferences } from "./engine/types.ts";
+import type { Catalogue, IsoDate, RankedCard, Shop, UserCard, UserPreferences } from "./engine/types.ts";
 import { choiceFor, goalFor, type GoalChoice } from "./goals.ts";
 import { todayLocal } from "./till.ts";
 
@@ -20,7 +20,8 @@ type Screen = "goal" | "cards" | "finder" | "results";
 // What's saved on the device. userCards only holds cards that are in the catalogue.
 type Saved = { catalogue: Catalogue; userCards: UserCard[]; preferences: UserPreferences };
 // The setup being edited. It only replaces the saved setup when "Save setup" works.
-type Draft = { goal: GoalChoice; walletIds: string[] };
+// openedOn: when the user got each card, by card id (only asked for cards with an intro offer).
+type Draft = { goal: GoalChoice; walletIds: string[]; openedOn: Record<string, IsoDate> };
 // One purchase and its ranked cards. Ranked once, when "Find best card" is pressed.
 type Ranking = { request: PurchaseRequest; date: string; results: RankedCard[] };
 
@@ -38,10 +39,17 @@ const inCatalogue = (catalogue: Catalogue, cards: UserCard[]) =>
 const shopsFor = (catalogue: Catalogue, ids: string[]) =>
   ids.flatMap((id) => catalogue.shops.filter((shop) => shop.id === id));
 
+// The setup screens, filled in from what's saved.
+const draftFrom = ({ preferences, userCards }: Pick<Saved, "preferences" | "userCards">): Draft => ({
+  goal: choiceFor(preferences.goal),
+  walletIds: userCards.map((c) => c.cardId),
+  openedOn: Object.fromEntries(userCards.flatMap((c) => (c.openedOn ? [[c.cardId, c.openedOn]] : []))),
+});
+
 export default function App() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [screen, setScreen] = useState<Screen>("goal");
-  const [draft, setDraft] = useState<Draft>({ goal: "cash", walletIds: [] });
+  const [draft, setDraft] = useState<Draft>({ goal: "cash", walletIds: [], openedOn: {} });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [ranking, setRanking] = useState<Ranking | null>(null);
@@ -57,7 +65,7 @@ export default function App() {
         const userCards = inCatalogue(catalogue, cards);
         setState({ status: "ready", saved: { catalogue, userCards, preferences } });
         setRecentShops(shopsFor(catalogue, shopIds));
-        setDraft({ goal: choiceFor(preferences.goal), walletIds: userCards.map((c) => c.cardId) });
+        setDraft(draftFrom({ preferences, userCards }));
         setScreen(userCards.length > 0 ? "finder" : "goal");
       })
       .catch((error: unknown) => {
@@ -103,7 +111,7 @@ export default function App() {
   const hasSavedSetup = saved.userCards.length > 0;
 
   const openSetup = () => {
-    setDraft({ goal: choiceFor(saved.preferences.goal), walletIds: saved.userCards.map((c) => c.cardId) });
+    setDraft(draftFrom(saved));
     setSaveError(null);
     setScreen("goal");
   };
@@ -115,7 +123,10 @@ export default function App() {
     setSaving(true);
     setSaveError(null);
     try {
-      await saveSetup(draft.walletIds, preferences);
+      await saveSetup(
+        draft.walletIds.map((cardId) => ({ cardId, openedOn: draft.openedOn[cardId] })),
+        preferences,
+      );
       // Read the cards back, so cards that were kept still have their details (opening date, spend so far).
       const userCards = inCatalogue(catalogue, await listCards());
       setState({ status: "ready", saved: { ...saved, userCards, preferences } });
@@ -183,6 +194,13 @@ export default function App() {
         cards={catalogue.cards}
         walletIds={draft.walletIds}
         onChange={(walletIds) => setDraft({ ...draft, walletIds })}
+        openedOn={draft.openedOn}
+        onOpenedOnChange={(cardId, date) => {
+          const openedOn = { ...draft.openedOn };
+          if (date) openedOn[cardId] = date;
+          else delete openedOn[cardId];
+          setDraft({ ...draft, openedOn });
+        }}
         onBack={() => setScreen("goal")}
         onCancel={cancelSetup}
         onSave={save}
@@ -197,6 +215,7 @@ export default function App() {
         catalogue={catalogue}
         request={ranking.request}
         results={ranking.results}
+        userCards={saved.userCards}
         onBack={() => setScreen("finder")}
         onPaid={(result) => paidWith(ranking, result)}
       />
