@@ -9,14 +9,29 @@ import { realCards as cards } from '../test/realCatalogue.ts';
 
 afterEach(cleanup);
 
-// The screen with its wallet kept in state, as App does.
-function Harness({ onSave = () => {} }: { onSave?: () => void }) {
+const TODAY = '2026-12-15';
+const CASHBACK = 'American Express Platinum Cashback Everyday Credit Card';
+
+// The screen with its wallet and opening dates kept in state, as App does.
+type HarnessProps = { onSave?: () => void; onDates?: (d: Record<string, string>) => void; today?: string };
+
+function Harness({ onSave = () => {}, onDates = () => {}, today = TODAY }: HarnessProps) {
   const [walletIds, setWalletIds] = useState<string[]>([]);
+  const [openedOn, setOpenedOn] = useState<Record<string, string>>({});
   return (
     <CardsScreen
       cards={cards}
       walletIds={walletIds}
       onChange={setWalletIds}
+      openedOn={openedOn}
+      onOpenedOnChange={(cardId, date) => {
+        const next = { ...openedOn };
+        if (date) next[cardId] = date;
+        else delete next[cardId];
+        setOpenedOn(next);
+        onDates(next);
+      }}
+      today={today}
       onBack={() => {}}
       onCancel={() => {}}
       onSave={onSave}
@@ -27,9 +42,9 @@ function Harness({ onSave = () => {} }: { onSave?: () => void }) {
   );
 }
 
-function open(onSave?: () => void) {
+function open(onSave?: () => void, onDates?: (d: Record<string, string>) => void, today?: string) {
   const user = userEvent.setup();
-  render(<Harness onSave={onSave} />);
+  render(<Harness onSave={onSave} onDates={onDates} today={today} />);
   return user;
 }
 
@@ -108,5 +123,82 @@ describe('the card search', () => {
     const user = open();
     await user.type(search(), 'monzo');
     expect(screen.getByText("We don't support that card yet.")).toBeTruthy();
+  });
+});
+
+describe('when did you get this card?', () => {
+  const dateQuestion = () => screen.queryByRole('group', { name: `When did you get the ${CASHBACK}?` });
+
+  async function addCashback(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(search(), 'amex cashback');
+    await user.click(screen.getByRole('button', { name: `Add ${CASHBACK}` }));
+  }
+
+  it('is only asked for cards with an intro offer', async () => {
+    const user = open();
+    await user.type(search(), 'gold');
+    await user.click(screen.getByRole('button', { name: /^Add / }));
+    expect(screen.queryByRole('group')).toBeNull();
+
+    await user.clear(search());
+    await addCashback(user);
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+    expect(dateQuestion()).toBeTruthy();
+  });
+
+  it('saves the 1st of the month once both month and year are picked', async () => {
+    const onDates = vi.fn();
+    const user = open(undefined, onDates);
+    await addCashback(user);
+    const question = dateQuestion()!;
+
+    await user.selectOptions(within(question).getByRole('combobox', { name: 'Month' }), 'March');
+    expect(onDates).toHaveBeenLastCalledWith({});
+    await user.selectOptions(within(question).getByRole('combobox', { name: 'Year' }), '2026');
+    expect(onDates).toHaveBeenLastCalledWith({ 'amex-platinum-cashback-everyday': '2026-03-01' });
+
+    // Clearing either one means "not given".
+    await user.selectOptions(within(question).getByRole('combobox', { name: 'Year' }), 'Year');
+    expect(onDates).toHaveBeenLastCalledWith({});
+  });
+
+  it('lists this year and the five before it, then "Earlier"', async () => {
+    const user = open();
+    await addCashback(user);
+    const years = within(dateQuestion()!).getByRole('combobox', { name: 'Year' });
+    expect([...(years as HTMLSelectElement).options].map((o) => o.text)).toEqual([
+      'Year', '2026', '2025', '2024', '2023', '2022', '2021', 'Earlier',
+    ]);
+  });
+
+  it('does not allow a month that has not happened yet', async () => {
+    const onDates = vi.fn();
+    const user = open(undefined, onDates, '2026-06-15');
+    await addCashback(user);
+    const question = dateQuestion()!;
+    const year = () => within(question).getByRole('combobox', { name: 'Year' });
+    const month = () => within(question).getByRole('combobox', { name: 'Month' });
+    const option = (name: string) => within(month()).getByRole('option', { name }) as HTMLOptionElement;
+
+    await user.selectOptions(year(), '2025');
+    await user.selectOptions(month(), 'September');
+    expect(onDates).toHaveBeenLastCalledWith({ 'amex-platinum-cashback-everyday': '2025-09-01' });
+
+    // September 2026 hasn't happened yet: switching to 2026 clears the month.
+    await user.selectOptions(year(), '2026');
+    expect((month() as HTMLSelectElement).value).toBe('');
+    expect(onDates).toHaveBeenLastCalledWith({});
+    expect(option('June').disabled).toBe(false);
+    expect(option('July').disabled).toBe(true);
+  });
+
+  it('needs no month for "Earlier"', async () => {
+    const onDates = vi.fn();
+    const user = open(undefined, onDates);
+    await addCashback(user);
+    const question = dateQuestion()!;
+    await user.selectOptions(within(question).getByRole('combobox', { name: 'Year' }), 'Earlier');
+    expect(within(question).queryByRole('combobox', { name: 'Month' })).toBeNull();
+    expect(onDates).toHaveBeenLastCalledWith({ 'amex-platinum-cashback-everyday': '2020-01-01' });
   });
 });

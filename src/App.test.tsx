@@ -2,7 +2,7 @@
 // Clicks through the real screens in a simulated browser, with an in-memory IndexedDB and the real catalogue
 // served as if it had been downloaded.
 import 'fake-indexeddb/auto';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App.tsx';
@@ -124,6 +124,31 @@ describe('setup', () => {
 
     await finderHeading();
     expect((await getPreferences()).goal).toEqual({ kind: 'collect_currency', targetCurrencyId: 'avios', boostPercent: 25 });
+  });
+
+  it('saves when you got a card with an intro offer, shows it next time, and can clear it', async () => {
+    const CASHBACK = 'American Express Platinum Cashback Everyday Credit Card';
+    const question = () => screen.getByRole('group', { name: `When did you get the ${CASHBACK}?` });
+    const user = userEvent.setup();
+    render(<App />);
+    await goalHeading();
+    await user.click(screen.getByRole('button', { name: /Next/ }));
+    await addFromSearch(user, 'amex cashback', CASHBACK);
+    await user.selectOptions(within(question()).getByRole('combobox', { name: 'Month' }), 'March');
+    await user.selectOptions(within(question()).getByRole('combobox', { name: 'Year' }), '2025');
+    await user.click(screen.getByRole('button', { name: /Save setup/ }));
+
+    await finderHeading();
+    expect(await listCards()).toEqual([{ cardId: 'amex-platinum-cashback-everyday', openedOn: '2025-03-01' }]);
+
+    // Opening setup again shows the date; clearing the year and saving removes it.
+    await user.click(screen.getByRole('button', { name: /Update card setup/ }));
+    await user.click(screen.getByRole('button', { name: /Next/ }));
+    expect((within(question()).getByRole('combobox', { name: 'Month' }) as HTMLSelectElement).value).toBe('3');
+    await user.selectOptions(within(question()).getByRole('combobox', { name: 'Year' }), 'Year');
+    await user.click(screen.getByRole('button', { name: /Save setup/ }));
+    await finderHeading();
+    expect(await listCards()).toEqual([{ cardId: 'amex-platinum-cashback-everyday' }]);
   });
 
   it('opens with the saved choices, keeps card details and point values, and Cancel changes nothing', async () => {
