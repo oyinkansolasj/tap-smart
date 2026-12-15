@@ -19,16 +19,17 @@ export const CATEGORY_LABELS: Record<Category, string> = {
 };
 
 // Lower case, letters and digits only, so "Sainsbury's" matches "sainsburys" and "booking.com" matches "booking com".
-const normalise = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
+export const normalise = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
 
 // Shops whose name or alias matches what was typed. Best matches first:
 // the start of the name, then the start of any word, then anywhere.
-export function searchShops(shops: Shop[], query: string, limit = 8): Shop[] {
+// Works for anything with a name, so it also searches the user's own places (which have no aliases).
+export function searchShops<T extends Pick<Shop, 'name'> & { aliases?: string[] }>(shops: T[], query: string, limit = 8): T[] {
   const q = normalise(query);
   if (!q) return [];
-  const score = (shop: Shop): number => {
+  const score = (shop: T): number => {
     let best = Infinity;
-    for (const text of [shop.name, ...shop.aliases]) {
+    for (const text of [shop.name, ...(shop.aliases ?? [])]) {
       if (normalise(text).startsWith(q)) best = Math.min(best, 0);
       else if (text.split(/[\s.\-/]+/).some((word) => normalise(word).startsWith(q))) best = Math.min(best, 1);
       else if (normalise(text).includes(q)) best = Math.min(best, 2);

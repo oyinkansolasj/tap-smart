@@ -3,8 +3,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FinderScreen } from './FinderScreen.tsx';
-import type { Shop } from '../engine/types.ts';
+import { FinderScreen, type OwnPlace, type RecentPlace } from './FinderScreen.tsx';
 import { realCatalogue } from '../test/realCatalogue.ts';
 
 afterEach(cleanup);
@@ -12,11 +11,14 @@ afterEach(cleanup);
 const shops = realCatalogue.shops;
 const shop = (id: string) => shops.find((s) => s.id === id)!;
 
-function open(recentShops: Shop[] = []) {
+function open({ recent = [], ownPlaces = [] }: { recent?: RecentPlace[]; ownPlaces?: OwnPlace[] } = {}) {
   const onFind = vi.fn();
+  const onForget = vi.fn();
   const user = userEvent.setup();
-  render(<FinderScreen shops={shops} recentShops={recentShops} onSetup={() => {}} onFind={onFind} />);
-  return { user, onFind };
+  render(
+    <FinderScreen shops={shops} ownPlaces={ownPlaces} recent={recent} onForget={onForget} onSetup={() => {}} onFind={onFind} />,
+  );
+  return { user, onFind, onForget };
 }
 
 const where = () => screen.getByRole('textbox', { name: 'Where are you paying?' });
@@ -30,7 +32,8 @@ const suggestionNames = () =>
 const suggestion = (name: string) =>
   within(screen.getByRole('list', { name: 'Shops' }))
     .getAllByRole('listitem')
-    .find((item) => item.querySelector('span')!.textContent === name)!;
+    .find((item) => item.querySelector('span')!.textContent === name)!
+    .querySelector('button')!;
 
 describe('choosing where you are paying', () => {
   it('suggests catalogue shops as you type, best matches first, with their category', async () => {
@@ -130,7 +133,7 @@ describe('a shop we do not know', () => {
     await user.selectOptions(category(), 'dining');
     expect(screen.queryByText(/We don't know/)).toBeNull();
     await user.click(findButton());
-    expect(onFind).toHaveBeenCalledWith({ label: "Joe's Café", category: 'dining', amountPence: 640, foreign: false });
+    expect(onFind).toHaveBeenCalledWith({ label: "Joe's Café", placeName: "Joe's Café", category: 'dining', amountPence: 640, foreign: false });
   });
 
   it('works with just a category and no name', async () => {
@@ -180,7 +183,7 @@ it('passes on a foreign-currency payment', async () => {
 
 describe('recent shops', () => {
   it('shows up to three, most recent first, and tapping one picks it', async () => {
-    const { user } = open([shop('deliveroo'), shop('tfl'), shop('tesco'), shop('netflix')]);
+    const { user } = open({ recent: [shop('deliveroo'), shop('tfl'), shop('tesco'), shop('netflix')].map((s) => ({ shop: s })) });
     const recent = screen.getByText('Recent').parentElement!;
     expect(within(recent).getAllByRole('button').map((b) => b.textContent)).toEqual(['Deliveroo', 'Transport for London', 'Tesco']);
 
@@ -189,8 +192,100 @@ describe('recent shops', () => {
     expect(category().value).toBe('supermarket');
   });
 
+  it('hides while the suggestions are open, and comes back once a shop is picked', async () => {
+    const { user } = open({ recent: [{ shop: shop('tfl') }] });
+    await user.type(where(), 'tes');
+    expect(screen.queryByText('Recent')).toBeNull();
+    await user.click(suggestion('Tesco'));
+    expect(screen.getByText('Recent')).toBeTruthy();
+  });
+
+  it('stays when what is typed matches nothing, and has the full name for long ones', async () => {
+    const { user } = open({ recent: [{ shop: shop('tfl') }] });
+    await user.type(where(), 'zzz');
+    const button = within(screen.getByText('Recent').parentElement!).getByRole('button', { name: 'Transport for London' });
+    expect(button.title).toBe('Transport for London');
+  });
+
   it('is hidden when there are none', () => {
     open();
     expect(screen.queryByText('Recent')).toBeNull();
+  });
+});
+
+describe("the user's own places", () => {
+  const joes: OwnPlace = { key: 'place:joescafe', name: "Joe's Café", category: 'dining' };
+  const amaro: OwnPlace = { key: 'place:amaro', name: 'Amaro', category: 'dining' };
+
+  it('sends the name typed for a place that is not listed, so it can be remembered', async () => {
+    const { user, onFind } = open();
+    await user.type(where(), "Joe's Café");
+    await user.selectOptions(category(), 'dining');
+    await user.type(amount(), '6.40');
+    await user.click(findButton());
+    expect(onFind).toHaveBeenCalledWith({ label: "Joe's Café", placeName: "Joe's Café", category: 'dining', amountPence: 640, foreign: false });
+  });
+
+  it('sends no place name when only a category is chosen, or for a catalogue shop', async () => {
+    const { user, onFind } = open();
+    await user.selectOptions(category(), 'dining');
+    await user.type(amount(), '5');
+    await user.click(findButton());
+    expect(onFind.mock.calls[0][0]).not.toHaveProperty('placeName');
+
+    await user.type(where(), 'Tesco');
+    await user.click(findButton());
+    expect(onFind.mock.calls[1][0]).not.toHaveProperty('placeName');
+  });
+
+  it('suggests them first, marked as yours, and picking one fills in its category', async () => {
+    const { user, onFind } = open({ ownPlaces: [joes] });
+    await user.type(where(), 'jo');
+    expect(suggestionNames()[0]).toBe("Joe's Café");
+    expect(suggestion("Joe's Café").querySelector('small')!.textContent).toBe('Eating out · Yours');
+
+    await user.click(suggestion("Joe's Café"));
+    expect(where()).toHaveProperty('value', "Joe's Café");
+    expect(category().value).toBe('dining');
+    await vi.waitFor(() => expect(document.activeElement).toBe(amount()));
+    await user.type(amount(), '3');
+    await user.click(findButton());
+    expect(onFind).toHaveBeenCalledWith(expect.objectContaining({ label: "Joe's Café", placeName: "Joe's Café", category: 'dining' }));
+    expect(onFind.mock.calls[0][0]).not.toHaveProperty('shopId');
+  });
+
+  it('matches the name typed however it is spelt, and uses the saved name', async () => {
+    const { user, onFind } = open({ ownPlaces: [joes] });
+    await user.type(where(), 'joes cafe');
+    expect(category().value).toBe('dining');
+    await user.type(amount(), '3');
+    await user.click(findButton());
+    expect(onFind).toHaveBeenCalledWith(expect.objectContaining({ label: "Joe's Café", placeName: "Joe's Café" }));
+  });
+
+  it('lets you choose a different category for one', async () => {
+    const { user, onFind } = open({ ownPlaces: [amaro] });
+    await user.type(where(), 'Amaro');
+    await user.selectOptions(category(), 'entertainment');
+    await user.type(amount(), '20');
+    await user.click(findButton());
+    expect(onFind).toHaveBeenCalledWith(expect.objectContaining({ placeName: 'Amaro', category: 'entertainment' }));
+  });
+
+  it('has a Forget button on own places only', async () => {
+    const { user, onForget } = open({ ownPlaces: [joes] });
+    await user.type(where(), 'jo');
+    expect(screen.getAllByRole('button', { name: /^Forget/ })).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: "Forget Joe's Café" }));
+    expect(onForget).toHaveBeenCalledWith('place:joescafe');
+  });
+
+  it('shows them in Recent alongside shops, and tapping one picks it', async () => {
+    const { user } = open({ recent: [{ own: amaro }, { shop: shop('tesco') }], ownPlaces: [amaro] });
+    const recent = screen.getByText('Recent').parentElement!;
+    expect(within(recent).getAllByRole('button').map((b) => b.textContent)).toEqual(['Amaro', 'Tesco']);
+    await user.click(within(recent).getByRole('button', { name: 'Amaro' }));
+    expect(where()).toHaveProperty('value', 'Amaro');
+    expect(category().value).toBe('dining');
   });
 });

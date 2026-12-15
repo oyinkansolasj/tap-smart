@@ -642,9 +642,19 @@ select {
   border-radius: 9px;
   background: #151b17;
   box-shadow: 0 18px 45px rgba(0, 0, 0, 0.38);
+  margin: 0;
+  list-style: none;
 }
 
-.suggestions button {
+.suggestions li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.suggestions .suggestion {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   height: 34px;
   padding: 0 9px;
@@ -660,6 +670,23 @@ select {
 
 .suggestions button:hover {
   background: #202922;
+}
+
+/* "Forget" on the user's own places. */
+.suggestions .forget-button {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #758078;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.suggestions .forget-button:hover {
+  color: #f3f6f3;
 }
 
 .suggestions small {
@@ -686,6 +713,7 @@ select {
 }
 
 .recent-row > span {
+  flex: 0 0 auto;
   margin-right: 2px;
   color: #647067;
   font-size: 9px;
@@ -693,9 +721,15 @@ select {
   letter-spacing: 0.08em;
 }
 
+/* Three at most. Long names shrink and end in "…", so they always fit on one line. */
 .recent-row button {
   padding: 4px 9px;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: #aab3ac;
   border: 1px solid #2d3730;
   border-radius: 99px;

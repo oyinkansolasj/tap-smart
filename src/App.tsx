@@ -5,13 +5,23 @@ import { useEffect, useState } from "react";
 import { CatalogueContext } from "./catalogueContext.ts";
 import { fetchCatalogue } from "./catalogue.ts";
 import { CardsScreen } from "./components/CardsScreen.tsx";
-import { FinderScreen, type PurchaseRequest } from "./components/FinderScreen.tsx";
+import { FinderScreen, type OwnPlace, type PurchaseRequest, type RecentPlace } from "./components/FinderScreen.tsx";
 import { GoalScreen } from "./components/GoalScreen.tsx";
 import { ResultsScreen } from "./components/ResultsScreen.tsx";
 import { Shell } from "./components/Shell.tsx";
-import { getPreferences, listCards, logPurchase, recentShopIds, saveSetup } from "./db/db.ts";
+import {
+  forgetPlace,
+  getPreferences,
+  listCards,
+  listPlaces,
+  logPurchase,
+  rememberOwnPlace,
+  rememberShop,
+  saveSetup,
+  type Place,
+} from "./db/db.ts";
 import { rank } from "./engine/rank.ts";
-import type { Catalogue, IsoDate, RankedCard, Shop, UserCard, UserPreferences } from "./engine/types.ts";
+import type { Catalogue, IsoDate, RankedCard, UserCard, UserPreferences } from "./engine/types.ts";
 import { choiceFor, goalFor, type GoalChoice } from "./goals.ts";
 import { todayLocal } from "./till.ts";
 
@@ -36,8 +46,24 @@ const errorMessage = (error: unknown) => (error instanceof Error ? error.message
 const inCatalogue = (catalogue: Catalogue, cards: UserCard[]) =>
   cards.filter((card) => catalogue.cards.some((c) => c.id === card.cardId));
 
-const shopsFor = (catalogue: Catalogue, ids: string[]) =>
-  ids.flatMap((id) => catalogue.shops.filter((shop) => shop.id === id));
+// The user's places, for the "Which card?" screen. Shops no longer in the catalogue are left out of Recent.
+type Places = { own: OwnPlace[]; recent: RecentPlace[] };
+
+function placesFor(catalogue: Catalogue, places: Place[]): Places {
+  const own: OwnPlace[] = [];
+  const recent: RecentPlace[] = [];
+  for (const place of places) {
+    if (place.name !== undefined) {
+      const ownPlace = { key: place.key, name: place.name, category: place.category };
+      own.push(ownPlace);
+      recent.push({ own: ownPlace });
+    } else {
+      const shop = catalogue.shops.find((s) => s.id === place.shopId);
+      if (shop) recent.push({ shop });
+    }
+  }
+  return { own, recent };
+}
 
 // The setup screens, filled in from what's saved.
 const draftFrom = ({ preferences, userCards }: Pick<Saved, "preferences" | "userCards">): Draft => ({
@@ -53,18 +79,18 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [ranking, setRanking] = useState<Ranking | null>(null);
-  // Shops the user has paid at, most recent first.
-  const [recentShops, setRecentShops] = useState<Shop[]>([]);
+  // Places the user has looked up, and the ones they typed themselves.
+  const [places, setPlaces] = useState<Places>({ own: [], recent: [] });
 
   useEffect(() => {
     document.title = "Which card?";
     let cancelled = false;
-    Promise.all([fetchCatalogue(), listCards(), getPreferences(), recentShopIds()])
-      .then(([catalogue, cards, preferences, shopIds]) => {
+    Promise.all([fetchCatalogue(), listCards(), getPreferences(), listPlaces()])
+      .then(([catalogue, cards, preferences, savedPlaces]) => {
         if (cancelled) return;
         const userCards = inCatalogue(catalogue, cards);
         setState({ status: "ready", saved: { catalogue, userCards, preferences } });
-        setRecentShops(shopsFor(catalogue, shopIds));
+        setPlaces(placesFor(catalogue, savedPlaces));
         setDraft(draftFrom({ preferences, userCards }));
         setScreen(userCards.length > 0 ? "finder" : "goal");
       })
@@ -156,6 +182,25 @@ export default function App() {
     });
     setRanking({ request, date, results });
     setScreen("results");
+    // Remember the place for Recent (and, for a place typed by the user, its category). If this fails,
+    // the results still show; the place just isn't remembered.
+    const remember = request.shopId
+      ? rememberShop(request.shopId)
+      : request.placeName
+        ? rememberOwnPlace(request.placeName, request.category)
+        : Promise.resolve();
+    remember.then(refreshPlaces).catch(() => {});
+  };
+
+  const refreshPlaces = async () => setPlaces(placesFor(catalogue, await listPlaces()));
+
+  const forget = (key: string) => {
+    // Gone from the screen straight away; from the device as soon as the database has done it.
+    setPlaces({
+      own: places.own.filter((p) => p.key !== key),
+      recent: places.recent.filter((p) => !("own" in p && p.own.key === key)),
+    });
+    forgetPlace(key).catch(() => refreshPlaces().catch(() => {}));
   };
 
   const paidWith = async ({ request, date }: Ranking, result: RankedCard) => {
@@ -163,6 +208,7 @@ export default function App() {
       date,
       amountPence: request.amountPence,
       ...(request.shopId && { shopId: request.shopId }),
+      ...(request.placeName && { placeName: request.placeName }),
       category: request.category,
       foreignCurrency: request.foreign,
       cardId: result.cardId,
@@ -171,10 +217,6 @@ export default function App() {
       rewardUnits: result.rewardUnits,
       valuePence: result.valuePence,
     });
-    // The purchase is saved; if Recent can't be refreshed, it will be next time the app opens.
-    recentShopIds()
-      .then((ids) => setRecentShops(shopsFor(catalogue, ids)))
-      .catch(() => {});
   };
 
   let page;
@@ -222,7 +264,14 @@ export default function App() {
     );
   } else {
     page = (
-      <FinderScreen shops={catalogue.shops} recentShops={recentShops} onSetup={openSetup} onFind={find} />
+      <FinderScreen
+        shops={catalogue.shops}
+        ownPlaces={places.own}
+        recent={places.recent}
+        onForget={forget}
+        onSetup={openSetup}
+        onFind={find}
+      />
     );
   }
   return <CatalogueContext.Provider value={catalogue}>{page}</CatalogueContext.Provider>;

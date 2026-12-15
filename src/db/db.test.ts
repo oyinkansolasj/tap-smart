@@ -9,7 +9,10 @@ import {
   getPreferences,
   listCards,
   logPurchase,
-  recentShopIds,
+  listPlaces,
+  rememberOwnPlace,
+  rememberShop,
+  forgetPlace,
   removeCard,
   savePreferences,
   saveSetup,
@@ -130,7 +133,6 @@ describe('purchases', () => {
     rewardUnits: 0.4,
     valuePence: 40,
   };
-  const tick = () => new Promise((r) => setTimeout(r, 2)); // so purchases get different loggedAt times
 
   it('logs a purchase with the time it was logged', async () => {
     await logPurchase({ ...base, shopId: 'tesco' });
@@ -139,14 +141,65 @@ describe('purchases', () => {
     expect(Date.parse(row.loggedAt)).not.toBeNaN();
   });
 
-  it('lists recent shops newest first, each once, skipping purchases with no shop', async () => {
-    for (const shopId of ['tesco', 'tfl', 'tesco', undefined, 'amazon']) {
-      await logPurchase({ ...base, shopId });
-      await tick();
-    }
-    expect(await recentShopIds()).toEqual(['amazon', 'tesco', 'tfl']);
-    expect(await recentShopIds(2)).toEqual(['amazon', 'tesco']);
+});
+
+describe('places', () => {
+  const at = (minute: number) => new Date(`2026-12-15T10:${String(minute).padStart(2, '0')}:00Z`);
+
+  it('lists shops and own places newest first, each once', async () => {
+    await rememberShop('tesco', at(1));
+    await rememberOwnPlace("Joe's Café", 'dining', at(2));
+    await rememberShop('tfl', at(3));
+    await rememberShop('tesco', at(4));
+    expect((await listPlaces()).map((p) => p.key)).toEqual(['shop:tesco', 'shop:tfl', 'place:joescafe']);
   });
+
+  it('treats differently spelt names as the same place, keeping the first name and the newest category', async () => {
+    await rememberOwnPlace("Joe's Café", 'dining', at(1));
+    await rememberOwnPlace('  joes cafe ', 'entertainment', at(2));
+    expect(await listPlaces()).toEqual([
+      { key: 'place:joescafe', name: "Joe's Café", category: 'entertainment', lastUsedAt: at(2).toISOString() },
+    ]);
+  });
+
+  it('will not save a place with no letters or digits in its name', async () => {
+    await expect(rememberOwnPlace(' !! ', 'dining')).rejects.toThrow();
+    expect(await listPlaces()).toEqual([]);
+  });
+
+  it('forgets a place but keeps purchases made there', async () => {
+    await rememberOwnPlace('Amaro', 'dining', at(1));
+    await logPurchase({
+      date: '2026-12-15', amountPence: 1500, category: 'dining', placeName: 'Amaro', foreignCurrency: false,
+      cardId: 'natwest-reward-credit', ruleId: null, currencyId: 'natwest-rewards', rewardUnits: 0, valuePence: 0,
+    });
+    await forgetPlace('place:amaro');
+    expect(await listPlaces()).toEqual([]);
+    expect(await db.purchases.count()).toBe(1);
+  });
+});
+
+it('upgrading from version 2 adds places, with the shops already paid at (newest time for each)', async () => {
+  const name = 'upgrade-places-test';
+  const v2 = new Dexie(name);
+  v2.version(1).stores({ cards: 'cardId, addedAt', preferences: 'id' });
+  v2.version(2).stores({ purchases: '++id, loggedAt, shopId, cardId' });
+  const purchase = { date: '2026-12-01', amountPence: 100, category: 'supermarket', foreignCurrency: false, cardId: 'x', ruleId: null, currencyId: 'x', rewardUnits: 0, valuePence: 0 };
+  await v2.table('purchases').bulkAdd([
+    { ...purchase, shopId: 'tesco', loggedAt: '2026-12-01T10:00:00.000Z' },
+    { ...purchase, shopId: 'tfl', loggedAt: '2026-12-02T10:00:00.000Z' },
+    { ...purchase, shopId: 'tesco', loggedAt: '2026-12-03T10:00:00.000Z' },
+    { ...purchase, category: 'dining', loggedAt: '2026-12-04T10:00:00.000Z' },
+  ]);
+  v2.close();
+
+  const v3 = new WhichCardDB(name);
+  expect(await v3.places.orderBy('lastUsedAt').reverse().toArray()).toEqual([
+    { key: 'shop:tesco', shopId: 'tesco', lastUsedAt: '2026-12-03T10:00:00.000Z' },
+    { key: 'shop:tfl', shopId: 'tfl', lastUsedAt: '2026-12-02T10:00:00.000Z' },
+  ]);
+  expect(await v3.purchases.count()).toBe(4);
+  await v3.delete();
 });
 
 it('upgrading from version 1 keeps saved cards and preferences, and adds the purchases table', async () => {

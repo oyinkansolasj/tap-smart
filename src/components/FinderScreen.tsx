@@ -1,9 +1,9 @@
-// "Which card?": where the user is paying (a shop from the catalogue, or a category for one that isn't listed),
-// how much, and whether it's in a foreign currency.
+// "Which card?": where the user is paying (a shop from the catalogue, one of the user's own places, or a
+// category for one that isn't listed), how much, and whether it's in a foreign currency.
 
 import { useRef, useState, type FormEvent } from "react";
 import { CATEGORIES, type Category, type Pence, type Shop } from "../engine/types.ts";
-import { CATEGORY_LABELS, parseAmount, searchShops } from "../till.ts";
+import { CATEGORY_LABELS, normalise, parseAmount, searchShops } from "../till.ts";
 import { Icon, Shell } from "./Shell.tsx";
 
 // What the user asked about. `label` is how the place is shown on the results: the shop's name,
@@ -12,13 +12,25 @@ export interface PurchaseRequest {
   label: string;
   // Only set for a shop in the catalogue.
   shopId?: string;
+  // The name typed for a place that isn't in the catalogue (so the app can remember it).
+  placeName?: string;
   category: Category;
   amountPence: Pence;
   foreign: boolean;
 }
 
-// Lower case, letters and digits only, the same way the shop search compares names.
-const normalise = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
+// A place the user typed before, with the category they chose for it.
+export interface OwnPlace {
+  key: string;
+  name: string;
+  category: Category;
+}
+
+// Something in Recent: a catalogue shop or one of the user's own places.
+export type RecentPlace = { shop: Shop } | { own: OwnPlace };
+
+// Own places shown at most in the suggestions, above the catalogue shops.
+const OWN_SUGGESTIONS = 3;
 
 // The shop whose name or alias is exactly what was typed, e.g. "tfl" -> Transport for London.
 function exactShop(shops: Shop[], text: string): Shop | undefined {
@@ -27,15 +39,27 @@ function exactShop(shops: Shop[], text: string): Shop | undefined {
   return shops.find((shop) => [shop.name, ...shop.aliases].some((name) => normalise(name) === typed));
 }
 
+function exactOwnPlace(places: OwnPlace[], text: string): OwnPlace | undefined {
+  const typed = normalise(text);
+  if (!typed) return undefined;
+  return places.find((place) => normalise(place.name) === typed);
+}
+
 export function FinderScreen({
   shops,
-  recentShops,
+  ownPlaces,
+  recent,
+  onForget,
   onSetup,
   onFind,
 }: {
   shops: Shop[];
-  // Shops the user has paid at, most recent first.
-  recentShops: Shop[];
+  // Places the user typed before, most recently used first.
+  ownPlaces: OwnPlace[];
+  // Places the user looked up lately, most recent first.
+  recent: RecentPlace[];
+  // Forgets one of the user's own places.
+  onForget: (key: string) => void;
   onSetup: () => void;
   onFind: (request: PurchaseRequest) => void;
 }) {
@@ -48,8 +72,12 @@ export function FinderScreen({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
 
+  // A catalogue shop wins over an own place with the same name.
   const shop = exactShop(shops, merchant);
-  const suggestions = showSuggestions ? searchShops(shops, merchant, 5) : [];
+  const ownPlace = shop ? undefined : exactOwnPlace(ownPlaces, merchant);
+  const ownSuggestions = showSuggestions ? searchShops(ownPlaces, merchant, OWN_SUGGESTIONS) : [];
+  const shopSuggestions = showSuggestions ? searchShops(shops, merchant, 5 - ownSuggestions.length) : [];
+  const suggestionCount = ownSuggestions.length + shopSuggestions.length;
   const amountPence = parseAmount(amountText);
   const amountInvalid = amountText.trim() !== "" && amountPence === null;
   // A name we don't know needs a category, or the app would have to guess what kind of place it is.
@@ -59,7 +87,7 @@ export function FinderScreen({
   const typeMerchant = (text: string) => {
     setMerchant(text);
     setShowSuggestions(true);
-    const match = exactShop(shops, text);
+    const match = exactShop(shops, text) ?? exactOwnPlace(ownPlaces, text);
     if (match) {
       if (category === "" || categoryFromShop) {
         setCategory(match.category);
@@ -72,7 +100,7 @@ export function FinderScreen({
     }
   };
 
-  const chooseShop = (chosen: Shop) => {
+  const choose = (chosen: Shop | OwnPlace) => {
     setMerchant(chosen.name);
     setCategory(chosen.category);
     setCategoryFromShop(true);
@@ -86,8 +114,9 @@ export function FinderScreen({
     if (!valid || amountPence === null) return;
     const chosenCategory = category === "" ? shop!.category : category;
     onFind({
-      label: shop?.name ?? (merchant.trim() || CATEGORY_LABELS[chosenCategory]),
+      label: shop?.name ?? ownPlace?.name ?? (merchant.trim() || CATEGORY_LABELS[chosenCategory]),
       ...(shop && { shopId: shop.id }),
+      ...(!shop && merchant.trim() !== "" && { placeName: ownPlace?.name ?? merchant.trim() }),
       category: chosenCategory,
       amountPence,
       foreign,
@@ -120,37 +149,71 @@ export function FinderScreen({
                 autoComplete="off"
               />
             </div>
-            {suggestions.length > 0 && (
-              <div className="suggestions" role="list" aria-label="Shops">
-                {suggestions.map((item) => (
-                  <button
-                    type="button"
-                    role="listitem"
-                    key={item.id}
-                    // Keep focus in the search box, so its blur doesn't close the list before the tap lands.
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => chooseShop(item)}
-                  >
-                    <span>{item.name}</span>
-                    <small>{CATEGORY_LABELS[item.category]}</small>
-                  </button>
+            {suggestionCount > 0 && (
+              // Buttons here keep focus in the search box (mousedown), so its blur doesn't close the list
+              // before the tap lands.
+              <ul className="suggestions" aria-label="Shops">
+                {ownSuggestions.map((place) => (
+                  <li key={place.key} className="own-place">
+                    <button
+                      type="button"
+                      className="suggestion"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => choose(place)}
+                    >
+                      <span>{place.name}</span>
+                      <small>{CATEGORY_LABELS[place.category]} · Yours</small>
+                    </button>
+                    <button
+                      type="button"
+                      className="forget-button"
+                      aria-label={`Forget ${place.name}`}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => onForget(place.key)}
+                    >
+                      ✕
+                    </button>
+                  </li>
                 ))}
-              </div>
+                {shopSuggestions.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="suggestion"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => choose(item)}
+                    >
+                      <span>{item.name}</span>
+                      <small>{CATEGORY_LABELS[item.category]}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
-            {unknownPlace && suggestions.length === 0 && (
+            {unknownPlace && suggestionCount === 0 && (
               <p className="field-hint">
                 We don't know {merchant.trim()}. Choose a category below.
               </p>
             )}
           </div>
-          {recentShops.length > 0 && (
+          {/* Hidden while the suggestions are open: they already show what's being searched for. */}
+          {recent.length > 0 && suggestionCount === 0 && (
             <div className="recent-row">
               <span>Recent</span>
-              {recentShops.slice(0, 3).map((item) => (
-                <button type="button" key={item.id} onClick={() => chooseShop(item)}>
-                  {item.name}
-                </button>
-              ))}
+              {recent.slice(0, 3).map((item) => {
+                const place = "shop" in item ? item.shop : item.own;
+                return (
+                  <button
+                    type="button"
+                    key={"shop" in item ? item.shop.id : item.own.key}
+                    // Long names are cut short with "…" on screen; the full name shows on hover.
+                    title={place.name}
+                    onClick={() => choose(place)}
+                  >
+                    {place.name}
+                  </button>
+                );
+              })}
             </div>
           )}
           <div className="divider">
