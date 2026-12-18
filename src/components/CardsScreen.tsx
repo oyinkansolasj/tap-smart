@@ -1,4 +1,5 @@
-// Setup step 2: "Which cards do you have?" Shows the user's cards and a search for adding more.
+// "Which cards do you have?": the search for adding cards. The cards the user has are looked after on
+// "My wallet" (WalletScreen.tsx); this screen only adds them.
 
 import { useEffect, useRef, useState } from "react";
 import { earlierThanListed, hasIntroOffer, MONTH_NAMES, openedOnFor, YEARS_LISTED } from "../cardDates.ts";
@@ -13,7 +14,7 @@ function isLight(hex: string): boolean {
   return 0.299 * r + 0.587 * g + 0.114 * b > 160;
 }
 
-function BrandMark({ issuer }: { issuer: Issuer }) {
+export function BrandMark({ issuer }: { issuer: Issuer }) {
   const background = issuer.markColour ?? issuer.colour;
   return (
     <span
@@ -26,7 +27,7 @@ function BrandMark({ issuer }: { issuer: Issuer }) {
   );
 }
 
-function CardName({ card }: { card: Card }) {
+export function CardName({ card }: { card: Card }) {
   return (
     <span className="wallet-name">
       <strong>{card.name}</strong>
@@ -37,7 +38,7 @@ function CardName({ card }: { card: Card }) {
 
 // "When did you get this card?" Month and year only. Both can be left blank; the date only counts once
 // both are picked (or the year is "Earlier", where the month doesn't matter for an intro offer).
-function CardDateField({
+export function CardDateField({
   card,
   value,
   today,
@@ -97,7 +98,7 @@ function CardDateField({
 }
 
 // "Delete all my data", with a second step so it can't be tapped by accident.
-function DeleteAllData({ onDelete }: { onDelete: () => Promise<void> }) {
+export function DeleteAllData({ onDelete }: { onDelete: () => Promise<void> }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -156,13 +157,11 @@ export function CardsScreen({
   openedOn,
   onOpenedOnChange,
   today = todayLocal(),
+  step,
   onBack,
-  onCancel,
-  onSave,
-  canCancel,
+  onDone,
   saving,
   error,
-  onDeleteAll,
 }: {
   // Every card in the catalogue, and the banks they're from.
   cards: Card[];
@@ -175,76 +174,50 @@ export function CardsScreen({
   onOpenedOnChange: (cardId: string, openedOn: IsoDate | undefined) => void;
   // Today's date, for the year list and to rule out future months.
   today?: IsoDate;
-  onBack: () => void;
-  onCancel: () => void;
-  onSave: () => void;
-  canCancel: boolean;
+  // The setup step, shown the first time only (when coming from "My wallet" there's no step).
+  step?: number;
+  // Only the first time: back to "What do you want back?".
+  onBack?: () => void;
+  onDone: () => void;
   saving: boolean;
   error: string | null;
-  // Deletes everything saved on the device. Only given once there's something saved.
-  onDeleteAll?: () => Promise<void>;
 }) {
   const [query, setQuery] = useState("");
-  // Told to screen readers too, e.g. "Switched from Revolut Plus to Revolut Metal."
+  // The card added last, so it can be undone, and asked about if it has an intro offer.
+  const [lastAdded, setLastAdded] = useState<{ card: Card; before: string[]; replaced?: Card } | null>(null);
+  // Told to screen readers too, e.g. "Removed Monzo Flex."
   const [notice, setNotice] = useState("");
-  const wallet = walletIds
-    .map((id) => cards.find((card) => card.id === id))
-    .filter((card): card is Card => card !== undefined);
   const results = searchCards(cards, issuers, query);
+  const count = walletIds.length;
 
   const add = (card: Card) => {
     const { walletIds: next, replaced } = addToWallet(cards, walletIds, card.id);
-    setNotice(replaced ? `Switched from ${replaced.name} to ${card.name}.` : `Added ${card.name}.`);
+    setLastAdded({ card, before: walletIds, replaced });
+    setNotice("");
     onChange(next);
   };
-  const remove = (card: Card) => {
-    setNotice(`Removed ${card.name}.`);
-    onChange(walletIds.filter((id) => id !== card.id));
+  const undo = () => {
+    if (!lastAdded) return;
+    setNotice(`Removed ${lastAdded.card.name}.`);
+    onChange(lastAdded.before);
+    onOpenedOnChange(lastAdded.card.id, undefined);
+    setLastAdded(null);
   };
+  const justAdded = lastAdded && walletIds.includes(lastAdded.card.id) ? lastAdded : null;
 
   return (
-    <Shell step={2}>
+    <Shell step={step}>
       <section className="screen cards-screen">
-        <div className="eyebrow">Build your wallet</div>
+        <div className="eyebrow">Add your cards</div>
         <h1>Which cards do you have?</h1>
-        <p className="intro">Search for each card you pay with. You can update this later.</p>
-        <p className="privacy-note">
-          <Icon name="lock" size={13} /> Everything you enter stays on this device. Nothing is sent anywhere.
-        </p>
+        <p className="intro">Search for each card you pay with. You can change them later in My wallet.</p>
+        {step && (
+          <p className="privacy-note">
+            <Icon name="lock" size={13} /> Everything you enter stays on this device. Nothing is sent anywhere.
+          </p>
+        )}
 
         <div className="wallet-panel">
-          <h2 className="wallet-label" id="your-cards-label">
-            Your cards
-          </h2>
-          {wallet.length === 0 ? (
-            <p className="wallet-empty">No cards yet. Search below to add one.</p>
-          ) : (
-            <ul className="wallet-list" aria-labelledby="your-cards-label">
-              {wallet.map((card) => (
-                <li className="wallet-row" key={card.id}>
-                  <BrandMark issuer={issuerFor(issuers, card.issuer)} />
-                  <CardName card={card} />
-                  <button
-                    type="button"
-                    className="remove-button"
-                    aria-label={`Remove ${card.name}`}
-                    onClick={() => remove(card)}
-                  >
-                    ✕
-                  </button>
-                  {hasIntroOffer(card) && (
-                    <CardDateField
-                      card={card}
-                      value={openedOn[card.id]}
-                      today={today}
-                      onChange={(date) => onOpenedOnChange(card.id, date)}
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-
           <div className="field card-search">
             <label htmlFor="card-search">Search your bank or card</label>
             <div className="input-wrap">
@@ -262,6 +235,29 @@ export function CardsScreen({
               />
             </div>
           </div>
+
+          {justAdded && (
+            <div className="just-added">
+              <p role="status">
+                <Icon name="check" size={15} />{" "}
+                {justAdded.replaced
+                  ? `Switched from ${justAdded.replaced.name} to ${justAdded.card.name}.`
+                  : `Added ${justAdded.card.name}.`}
+                <button type="button" className="undo-button" onClick={undo}>
+                  Undo
+                </button>
+              </p>
+              {hasIntroOffer(justAdded.card) && (
+                <CardDateField
+                  key={justAdded.card.id}
+                  card={justAdded.card}
+                  value={openedOn[justAdded.card.id]}
+                  today={today}
+                  onChange={(date) => onOpenedOnChange(justAdded.card.id, date)}
+                />
+              )}
+            </div>
+          )}
 
           {query.trim() !== "" &&
             (results.length === 0 ? (
@@ -301,30 +297,21 @@ export function CardsScreen({
           )}
         </div>
 
-        <div className="actions setup-actions">
-          <button type="button" className="secondary-button" onClick={onBack}>
-            <Icon name="back" size={17} /> Back
-          </button>
-          {canCancel && (
-            <button type="button" className="text-button" onClick={onCancel}>
-              Cancel
+        <div className="done-bar">
+          <p className="done-count" role="status">
+            {count === 0 ? "No cards added yet" : `${count} ${count === 1 ? "card" : "cards"} added`}
+          </p>
+          <div className="actions setup-actions">
+            {onBack && (
+              <button type="button" className="secondary-button" onClick={onBack}>
+                <Icon name="back" size={17} /> Back
+              </button>
+            )}
+            <button type="button" className="primary-button" onClick={onDone} disabled={count === 0 || saving}>
+              {saving ? "Saving…" : "Done"} <Icon name="check" size={17} />
             </button>
-          )}
-          <button
-            type="button"
-            className="primary-button"
-            onClick={onSave}
-            disabled={wallet.length === 0 || saving}
-          >
-            {saving ? "Saving…" : "Save setup"} <Icon name="check" size={17} />
-          </button>
-        </div>
-
-        {onDeleteAll && (
-          <div className="your-data">
-            <DeleteAllData onDelete={onDeleteAll} />
           </div>
-        )}
+        </div>
       </section>
     </Shell>
   );

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The "Which cards do you have?" screen, with the real catalogue's cards.
+// The "Which cards do you have?" screen (adding cards), with the real catalogue's cards.
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -14,13 +14,16 @@ const CASHBACK = 'American Express Platinum Cashback Everyday Credit Card';
 
 // The screen with its wallet and opening dates kept in state, as App does.
 type HarnessProps = {
-  onSave?: () => void;
+  onDone?: () => void;
+  onWallet?: (ids: string[]) => void;
   onDates?: (d: Record<string, string>) => void;
   today?: string;
-  onDeleteAll?: () => Promise<void>;
+  // Opened from My wallet: no setup step and no Back.
+  fromWallet?: boolean;
+  onBack?: () => void;
 };
 
-function Harness({ onSave = () => {}, onDates = () => {}, today = TODAY, onDeleteAll }: HarnessProps) {
+function Harness({ onDone = () => {}, onWallet = () => {}, onDates = () => {}, today = TODAY, fromWallet = false, onBack = () => {} }: HarnessProps) {
   const [walletIds, setWalletIds] = useState<string[]>([]);
   const [openedOn, setOpenedOn] = useState<Record<string, string>>({});
   return (
@@ -28,49 +31,57 @@ function Harness({ onSave = () => {}, onDates = () => {}, today = TODAY, onDelet
       cards={cards}
       issuers={realCatalogue.issuers}
       walletIds={walletIds}
-      onChange={setWalletIds}
+      onChange={(ids) => {
+        setWalletIds(ids);
+        onWallet(ids);
+      }}
       openedOn={openedOn}
       onOpenedOnChange={(cardId, date) => {
-        const next = { ...openedOn };
-        if (date) next[cardId] = date;
-        else delete next[cardId];
-        setOpenedOn(next);
-        onDates(next);
+        setOpenedOn((current) => {
+          const next = { ...current };
+          if (date) next[cardId] = date;
+          else delete next[cardId];
+          onDates(next);
+          return next;
+        });
       }}
       today={today}
-      onBack={() => {}}
-      onCancel={() => {}}
-      onSave={onSave}
-      canCancel={false}
+      step={fromWallet ? undefined : 2}
+      onBack={fromWallet ? undefined : onBack}
+      onDone={onDone}
       saving={false}
       error={null}
-      onDeleteAll={onDeleteAll}
     />
   );
 }
 
-function open(onSave?: () => void, onDates?: (d: Record<string, string>) => void, today?: string) {
+function open(props: HarnessProps = {}) {
   const user = userEvent.setup();
-  render(<Harness onSave={onSave} onDates={onDates} today={today} />);
+  render(<Harness {...props} />);
   return user;
 }
 
 const search = () => screen.getByRole('searchbox', { name: 'Search your bank or card' });
-const yourCards = () => screen.queryByRole('list', { name: 'Your cards' });
-const yourCardNames = () =>
-  within(yourCards()!).getAllByRole('listitem').map((row) => row.querySelector('strong')!.textContent);
+const done = () => screen.getByRole('button', { name: /Done/ });
 
 describe('the card search', () => {
-  it('starts with no cards, no results, and Save turned off', () => {
+  it('starts with no cards, no results, and Done turned off', () => {
     open();
-    expect(screen.getByText('No cards yet. Search below to add one.')).toBeTruthy();
+    expect(screen.getByText('No cards added yet')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Search results' })).toBeNull();
-    expect(screen.getByRole('button', { name: /Save setup/ })).toHaveProperty('disabled', true);
+    expect(done()).toHaveProperty('disabled', true);
+  });
+
+  it('only searches: the cards you have are kept on My wallet', () => {
+    open();
+    expect(screen.queryByRole('list', { name: 'Your cards' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull();
   });
 
   it('shows full card names as you type and adds the one you tap', async () => {
-    const onSave = vi.fn();
-    const user = open(onSave);
+    const onDone = vi.fn();
+    const onWallet = vi.fn();
+    const user = open({ onDone, onWallet });
     await user.type(search(), 'ame');
 
     const results = screen.getByRole('list', { name: 'Search results' });
@@ -78,12 +89,14 @@ describe('the card search', () => {
     expect(within(results).getByText('American Express Platinum Cashback Everyday Credit Card')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Add American Express Preferred Rewards Gold Credit Card' }));
-    expect(yourCardNames()).toEqual(['American Express Preferred Rewards Gold Credit Card']);
+    expect(onWallet).toHaveBeenLastCalledWith(['amex-preferred-rewards-gold']);
+    expect(screen.getByText('Added American Express Preferred Rewards Gold Credit Card.')).toBeTruthy();
+    expect(screen.getByText('1 card added')).toBeTruthy();
     expect(within(results).getAllByText('Added')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Add American Express Preferred Rewards Gold Credit Card' })).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: /Save setup/ }));
-    expect(onSave).toHaveBeenCalledOnce();
+    await user.click(done());
+    expect(onDone).toHaveBeenCalledOnce();
   });
 
   it('shows whether each card is a credit card, debit card or plan', async () => {
@@ -96,40 +109,69 @@ describe('the card search', () => {
   });
 
   it('lets you add cards from different banks', async () => {
-    const user = open();
+    const onWallet = vi.fn();
+    const user = open({ onWallet });
     await user.type(search(), 'BA');
     await user.click(screen.getByRole('button', { name: 'Add British Airways American Express Credit Card' }));
     await user.clear(search());
     await user.type(search(), 'natwest credit');
     await user.click(screen.getByRole('button', { name: 'Add NatWest Reward Credit Card' }));
 
-    expect(yourCardNames()).toEqual(['British Airways American Express Credit Card', 'NatWest Reward Credit Card']);
+    expect(onWallet).toHaveBeenLastCalledWith(['amex-british-airways', 'natwest-reward-credit']);
+    expect(screen.getByText('2 cards added')).toBeTruthy();
   });
 
   it('keeps only one Revolut plan, and says when it switches', async () => {
-    const user = open();
+    const onWallet = vi.fn();
+    const user = open({ onWallet });
     await user.type(search(), 'revolut');
     await user.click(screen.getByRole('button', { name: 'Add Revolut Plus' }));
     await user.click(screen.getByRole('button', { name: 'Add Revolut Metal' }));
 
-    expect(yourCardNames()).toEqual(['Revolut Metal']);
-    expect(screen.getByRole('status').textContent).toBe('Switched from Revolut Plus to Revolut Metal.');
+    expect(onWallet).toHaveBeenLastCalledWith(['revolut-metal']);
+    expect(screen.getByText('Switched from Revolut Plus to Revolut Metal.')).toBeTruthy();
   });
 
-  it('removes a card with its ✕ button', async () => {
-    const user = open();
+  it('undoes the card just added', async () => {
+    const onWallet = vi.fn();
+    const user = open({ onWallet });
     await user.type(search(), 'amex gold');
     await user.click(screen.getByRole('button', { name: /^Add / }));
-    await user.click(screen.getByRole('button', { name: 'Remove American Express Preferred Rewards Gold Credit Card' }));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
 
-    expect(yourCards()).toBeNull();
-    expect(screen.getByText('No cards yet. Search below to add one.')).toBeTruthy();
+    expect(onWallet).toHaveBeenLastCalledWith([]);
+    expect(screen.getByText('Removed American Express Preferred Rewards Gold Credit Card.')).toBeTruthy();
+    expect(screen.getByText('No cards added yet')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Add / })).toBeTruthy();
+  });
+
+  it('undoing a plan switch brings back the plan it replaced', async () => {
+    const onWallet = vi.fn();
+    const user = open({ onWallet });
+    await user.type(search(), 'revolut');
+    await user.click(screen.getByRole('button', { name: 'Add Revolut Plus' }));
+    await user.click(screen.getByRole('button', { name: 'Add Revolut Metal' }));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onWallet).toHaveBeenLastCalledWith(['revolut-plus']);
   });
 
   it('says when a card is not supported yet', async () => {
     const user = open();
     await user.type(search(), 'metro bank');
     expect(screen.getByText("We don't support that card yet.")).toBeTruthy();
+  });
+
+  it('shows the setup step and Back the first time, and neither when opened from My wallet', async () => {
+    const onBack = vi.fn();
+    const user = open({ onBack });
+    expect(screen.getByLabelText('Setup step 2 of 2')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Back/ }));
+    expect(onBack).toHaveBeenCalledOnce();
+    cleanup();
+
+    open({ fromWallet: true });
+    expect(screen.queryByLabelText('Setup step 2 of 2')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Back/ })).toBeNull();
   });
 });
 
@@ -155,7 +197,7 @@ describe('when did you get this card?', () => {
 
   it('saves the 1st of the month once both month and year are picked', async () => {
     const onDates = vi.fn();
-    const user = open(undefined, onDates);
+    const user = open({ onDates });
     await addCashback(user);
     const question = dateQuestion()!;
 
@@ -180,7 +222,7 @@ describe('when did you get this card?', () => {
 
   it('does not allow a month that has not happened yet', async () => {
     const onDates = vi.fn();
-    const user = open(undefined, onDates, '2026-06-15');
+    const user = open({ onDates, today: '2026-06-15' });
     await addCashback(user);
     const question = dateQuestion()!;
     const year = () => within(question).getByRole('combobox', { name: 'Year' });
@@ -201,7 +243,7 @@ describe('when did you get this card?', () => {
 
   it('needs no month for "Earlier"', async () => {
     const onDates = vi.fn();
-    const user = open(undefined, onDates);
+    const user = open({ onDates });
     await addCashback(user);
     const question = dateQuestion()!;
     await user.selectOptions(within(question).getByRole('combobox', { name: 'Year' }), 'Earlier');
@@ -211,49 +253,13 @@ describe('when did you get this card?', () => {
 });
 
 describe('privacy', () => {
-  it('says that everything stays on the device', () => {
+  it('says that everything stays on the device the first time', () => {
     open();
     expect(screen.getByText(/Everything you enter stays on this device\. Nothing is sent anywhere\./)).toBeTruthy();
   });
 
-  it('has no delete button before anything is saved', () => {
+  it('has no delete button here (it is on My wallet)', () => {
     open();
     expect(screen.queryByRole('button', { name: 'Delete all my data' })).toBeNull();
-  });
-
-  it('asks before deleting, and keeping the data deletes nothing', async () => {
-    const onDeleteAll = vi.fn(async () => {});
-    const user = userEvent.setup();
-    render(<Harness onDeleteAll={onDeleteAll} />);
-
-    await user.click(screen.getByRole('button', { name: 'Delete all my data' }));
-    expect(screen.getByText("Delete your cards, logged purchases and places from this device? This can't be undone.")).toBeTruthy();
-    // The safe choice gets the focus.
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep my data' }));
-
-    await user.click(screen.getByRole('button', { name: 'Keep my data' }));
-    expect(onDeleteAll).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Delete all my data' })).toBeTruthy();
-  });
-
-  it('deletes once confirmed', async () => {
-    const onDeleteAll = vi.fn(async () => {});
-    const user = userEvent.setup();
-    render(<Harness onDeleteAll={onDeleteAll} />);
-    await user.click(screen.getByRole('button', { name: 'Delete all my data' }));
-    await user.click(screen.getByRole('button', { name: 'Delete everything' }));
-    expect(onDeleteAll).toHaveBeenCalledOnce();
-  });
-
-  it('says so if deleting fails, and lets you try again', async () => {
-    const onDeleteAll = vi.fn(async () => {
-      throw new Error('blocked');
-    });
-    const user = userEvent.setup();
-    render(<Harness onDeleteAll={onDeleteAll} />);
-    await user.click(screen.getByRole('button', { name: 'Delete all my data' }));
-    await user.click(screen.getByRole('button', { name: 'Delete everything' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Your data could not be deleted. Try again.');
-    expect(screen.getByRole('button', { name: 'Delete everything' })).toHaveProperty('disabled', false);
   });
 });

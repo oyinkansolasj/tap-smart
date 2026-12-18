@@ -105,7 +105,7 @@ describe('setup', () => {
     await user.click(screen.getByRole('button', { name: /Next/ }));
     await addFromSearch(user, 'nat', 'NatWest Reward Credit Card');
     await addFromSearch(user, 'rev plus', 'Revolut Plus');
-    await user.click(screen.getByRole('button', { name: /Save setup/ }));
+    await user.click(screen.getByRole('button', { name: /Done/ }));
 
     await finderHeading();
     expect((await listCards()).map((c) => c.cardId).sort()).toEqual(['natwest-reward-credit', 'revolut-plus']);
@@ -120,7 +120,7 @@ describe('setup', () => {
     await user.click(screen.getByRole('radio', { name: /saving up for flights/ }));
     await user.click(screen.getByRole('button', { name: /Next/ }));
     await addFromSearch(user, 'BA', 'British Airways American Express Credit Card');
-    await user.click(screen.getByRole('button', { name: /Save setup/ }));
+    await user.click(screen.getByRole('button', { name: /Done/ }));
 
     await finderHeading();
     expect((await getPreferences()).goal).toEqual({ kind: 'collect_currency', targetCurrencyId: 'avios', boostPercent: 25 });
@@ -136,53 +136,108 @@ describe('setup', () => {
     await addFromSearch(user, 'amex cashback', CASHBACK);
     await user.selectOptions(within(question()).getByRole('combobox', { name: 'Month' }), 'March');
     await user.selectOptions(within(question()).getByRole('combobox', { name: 'Year' }), '2025');
-    await user.click(screen.getByRole('button', { name: /Save setup/ }));
+    await user.click(screen.getByRole('button', { name: /Done/ }));
 
     await finderHeading();
     expect(await listCards()).toEqual([{ cardId: 'amex-platinum-cashback-everyday', openedOn: '2025-03-01' }]);
 
-    // Opening setup again shows the date; clearing the year and saving removes it.
-    await user.click(screen.getByRole('button', { name: /Update card setup/ }));
-    await user.click(screen.getByRole('button', { name: /Next/ }));
+    // My wallet shows the date; clearing the year and saving removes it.
+    await user.click(screen.getByRole('button', { name: /My wallet/ }));
     expect((within(question()).getByRole('combobox', { name: 'Month' }) as HTMLSelectElement).value).toBe('3');
     await user.selectOptions(within(question()).getByRole('combobox', { name: 'Year' }), 'Year');
-    await user.click(screen.getByRole('button', { name: /Save setup/ }));
+    await user.click(screen.getByRole('button', { name: /Save changes/ }));
     await finderHeading();
     expect(await listCards()).toEqual([{ cardId: 'amex-platinum-cashback-everyday' }]);
   });
 
-  it('opens with the saved choices, keeps card details and point values, and Cancel changes nothing', async () => {
+  it('goes straight to "Which card?" after adding cards the first time', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await goalHeading();
+    expect(screen.getByLabelText('Setup step 1 of 2')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Next/ }));
+    expect(screen.getByLabelText('Setup step 2 of 2')).toBeTruthy();
+    await addFromSearch(user, 'nat', 'NatWest Reward Credit Card');
+    await user.click(screen.getByRole('button', { name: /Done/ }));
+    await finderHeading();
+    expect(screen.queryByRole('heading', { name: 'My wallet' })).toBeNull();
+  });
+});
+
+describe('My wallet', () => {
+  const walletHeading = () => screen.findByRole('heading', { name: 'My wallet' });
+
+  it('shows the saved cards and goal; adding a card brings you back, and Cancel changes nothing', async () => {
     await addCard({ cardId: 'natwest-reward-credit', openedOn: '2025-03-01' });
     await savePreferences({ goal: { kind: 'max_value' }, pencePerUnitOverrides: { revpoints: 1.5 } });
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: /Update card setup/ }));
-    expect(screen.getByRole('radio', { name: /Money or points/ }).getAttribute('aria-checked')).toBe('true');
-    await user.click(screen.getByRole('button', { name: /Next/ }));
+    await user.click(await screen.findByRole('button', { name: /My wallet/ }));
+    await walletHeading();
+    expect(screen.getByText('Money or points, whichever is worth more')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Remove NatWest Reward Credit Card' })).toBeTruthy();
 
-    // Cancel goes back without saving.
+    // "+ Add a card" opens the search, with no setup step; Done comes back to My wallet.
+    await user.click(screen.getByRole('button', { name: '+ Add a card' }));
+    expect(screen.queryByLabelText(/Setup step/)).toBeNull();
     await addFromSearch(user, 'gold', 'American Express Preferred Rewards Gold Credit Card');
+    await user.click(screen.getByRole('button', { name: /Done/ }));
+    await walletHeading();
+    expect(screen.getByRole('button', { name: 'Remove American Express Preferred Rewards Gold Credit Card' })).toBeTruthy();
+
+    // Cancel goes back without saving.
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await finderHeading();
     expect((await listCards()).map((c) => c.cardId)).toEqual(['natwest-reward-credit']);
 
-    // Opening setup again shows the saved cards, not the cancelled change.
-    await user.click(screen.getByRole('button', { name: /Update card setup/ }));
-    await user.click(screen.getByRole('button', { name: /Next/ }));
+    // Opening My wallet again shows the saved cards, not the cancelled change.
+    await user.click(screen.getByRole('button', { name: /My wallet/ }));
     expect(screen.queryByRole('button', { name: /Remove American Express/ })).toBeNull();
+  });
 
-    // Saving keeps the card's opening date and the user's own point values.
-    await user.click(screen.getByRole('button', { name: /Back/ }));
+  it('changes the goal, keeping card details and point values', async () => {
+    await addCard({ cardId: 'natwest-reward-credit', openedOn: '2025-03-01' });
+    await savePreferences({ goal: { kind: 'max_value' }, pencePerUnitOverrides: { revpoints: 1.5 } });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: /My wallet/ }));
+
+    // Cancel on the goal screen puts the old choice back.
+    await user.click(screen.getByRole('button', { name: 'Change' }));
+    await goalHeading();
+    expect(screen.getByRole('radio', { name: /Money or points/ }).getAttribute('aria-checked')).toBe('true');
     await user.click(screen.getByRole('radio', { name: /Money back/ }));
-    await user.click(screen.getByRole('button', { name: /Next/ }));
-    await user.click(screen.getByRole('button', { name: /Save setup/ }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await walletHeading();
+    expect(screen.getByText('Money or points, whichever is worth more')).toBeTruthy();
+
+    // Done keeps it, and Save changes saves it.
+    await user.click(screen.getByRole('button', { name: 'Change' }));
+    await user.click(screen.getByRole('radio', { name: /Money back/ }));
+    await user.click(screen.getByRole('button', { name: /Done/ }));
+    await walletHeading();
+    expect(screen.getByText('Money back')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Save changes/ }));
     await finderHeading();
     expect(await listCards()).toMatchObject([{ cardId: 'natwest-reward-credit', openedOn: '2025-03-01' }]);
     expect(await getPreferences()).toEqual({ goal: { kind: 'cash_only' }, pencePerUnitOverrides: { revpoints: 1.5 } });
   });
 
+  it('says so if the changes cannot be saved', async () => {
+    await addCard({ cardId: 'natwest-reward-credit' });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: /My wallet/ }));
+
+    db.close();
+    await user.click(screen.getByRole('button', { name: /Save changes/ }));
+    expect((await screen.findByRole('alert')).textContent).toContain('could not be saved');
+    expect(screen.getByRole('heading', { name: 'My wallet' })).toBeTruthy();
+  });
+});
+
+describe('setup errors', () => {
   it('says so if the setup cannot be saved', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -191,7 +246,7 @@ describe('setup', () => {
     await addFromSearch(user, 'nat', 'NatWest Reward Credit Card');
 
     db.close();
-    await user.click(screen.getByRole('button', { name: /Save setup/ }));
+    await user.click(screen.getByRole('button', { name: /Done/ }));
     expect((await screen.findByRole('alert')).textContent).toContain('could not be saved');
     expect(screen.getByRole('heading', { name: 'Which cards do you have?' })).toBeTruthy();
   });
@@ -307,9 +362,7 @@ describe('deleting all data', () => {
 
     await user.click(screen.getByRole('button', { name: /New payment/ }));
     await finderHeading();
-    await user.click(screen.getByRole('button', { name: /Update card setup/ }));
-    await goalHeading();
-    await user.click(screen.getByRole('button', { name: /Next|Continue/ }));
+    await user.click(screen.getByRole('button', { name: /My wallet/ }));
     await user.click(await screen.findByRole('button', { name: 'Delete all my data' }));
     await user.click(screen.getByRole('button', { name: 'Delete everything' }));
 

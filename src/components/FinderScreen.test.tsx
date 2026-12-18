@@ -16,7 +16,7 @@ function open({ recent = [], ownPlaces = [] }: { recent?: RecentPlace[]; ownPlac
   const onForget = vi.fn();
   const user = userEvent.setup();
   render(
-    <FinderScreen shops={shops} ownPlaces={ownPlaces} recent={recent} onForget={onForget} onSetup={() => {}} onFind={onFind} />,
+    <FinderScreen shops={shops} ownPlaces={ownPlaces} recent={recent} onForget={onForget} onOpenWallet={() => {}} onFind={onFind} />,
   );
   return { user, onFind, onForget };
 }

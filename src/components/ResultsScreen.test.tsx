@@ -170,14 +170,15 @@ describe('the ranking', () => {
     expect(isMarkedBest(revolut)).toBe(false);
   });
 
-  it('ranks the cards just saved in setup', async () => {
+  it('ranks the cards just saved in My wallet', async () => {
     const user = await openApp([{ cardId: 'natwest-reward-credit' }]);
-    await user.click(screen.getByRole('button', { name: /Update card setup/ }));
-    await user.click(screen.getByRole('button', { name: /Next/ }));
+    await user.click(screen.getByRole('button', { name: /My wallet/ }));
     await user.click(screen.getByRole('button', { name: 'Remove NatWest Reward Credit Card' }));
+    await user.click(screen.getByRole('button', { name: '+ Add a card' }));
     await user.type(screen.getByRole('searchbox', { name: 'Search your bank or card' }), 'gold');
     await user.click(screen.getByRole('button', { name: 'Add Amex Gold' }));
-    await user.click(screen.getByRole('button', { name: /Save setup/ }));
+    await user.click(screen.getByRole('button', { name: /Done/ }));
+    await user.click(screen.getByRole('button', { name: /Save changes/ }));
     await screen.findByRole('heading', { name: 'Which card?' });
 
     await findBestCard(user, { shop: 'Tesco', amount: '40' });
@@ -280,7 +281,7 @@ describe('intro offers', () => {
     const amex = resultItems().find((item) => item.getAttribute('aria-label') === 'Amex Cashback')!;
     const natwest = resultItems().find((item) => item.getAttribute('aria-label') === 'NatWest Reward Credit Card')!;
     expect(reason(amex)).toBe('Why: 0.5% to £10,000, then 1%');
-    expect(introNote(amex)).toBe('This card has an intro offer. To include it, add when you got the card in "Update card setup".');
+    expect(introNote(amex)).toBe('This card has an intro offer. To include it, add when you got the card in "My wallet".');
     expect(introNote(natwest)).toBeUndefined();
   });
 });

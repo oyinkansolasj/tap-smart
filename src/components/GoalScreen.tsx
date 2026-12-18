@@ -1,4 +1,4 @@
-// Setup step 1: "What do you want back from your cards?"
+// Setup step 1: "What do you want back from your cards?" Also reached from My wallet to change it.
 
 import { GOAL_CHOICES, type GoalChoice } from "../goals.ts";
 import { Icon, Shell } from "./Shell.tsx";
@@ -8,16 +8,18 @@ export function GoalScreen({
   onSelect,
   onNext,
   onCancel,
-  canCancel,
+  step,
 }: {
   selected: GoalChoice;
   onSelect: (goal: GoalChoice) => void;
   onNext: () => void;
-  onCancel: () => void;
-  canCancel: boolean;
+  // Only when coming from My wallet: back there without the change.
+  onCancel?: () => void;
+  // The setup step, shown the first time only.
+  step?: number;
 }) {
   return (
-    <Shell step={1}>
+    <Shell step={step}>
       <section className="screen goal-screen">
         <div className="eyebrow">Set up your wallet</div>
         <h1>What do you want back from your cards?</h1>
@@ -44,13 +46,13 @@ export function GoalScreen({
           ))}
         </div>
         <div className="actions centered">
-          {canCancel && (
+          {onCancel && (
             <button type="button" className="text-button" onClick={onCancel}>
               Cancel
             </button>
           )}
           <button type="button" className="primary-button" onClick={onNext}>
-            Next <Icon name="arrow" size={18} />
+            {step ? "Next" : "Done"} <Icon name={step ? "arrow" : "check"} size={18} />
           </button>
         </div>
       </section>
