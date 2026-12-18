@@ -1902,3 +1902,226 @@ select {
     gap: 8px;
   }
 }
+
+/* "Which card?": My wallet and My savings links, side by side */
+.finder-links {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* My savings */
+.savings-screen {
+  width: min(620px, 100%);
+}
+
+.savings-empty {
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 16px;
+  color: #a8b1aa;
+  font-size: 12px;
+  line-height: 1.5;
+  border: 1px dashed #303b33;
+  border-radius: 12px;
+}
+
+.savings-empty b {
+  color: #f3f6f3;
+}
+
+.savings-totals {
+  width: 100%;
+  margin-top: 6px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #62e48c;
+  border-radius: 15px;
+  background: linear-gradient(100deg, rgba(98, 228, 140, 0.08), #121714 55%);
+}
+
+.savings-headline small {
+  display: block;
+  color: #a8b1aa;
+  font-size: 11px;
+}
+
+.savings-headline strong {
+  color: #78e99c;
+  font-family: "Manrope", sans-serif;
+  font-size: 34px;
+  letter-spacing: -0.04em;
+}
+
+/* "Also earned", "Made up of", "Can be swapped into Avios" */
+.savings-extra {
+  padding-top: 12px;
+  border-top: 1px solid #263029;
+}
+
+.savings-extra small {
+  display: block;
+  margin-bottom: 4px;
+  color: #a8b1aa;
+  font-size: 11px;
+}
+
+.savings-extra ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #f3f6f3;
+  font-size: 13px;
+}
+
+.savings-count {
+  margin: 0;
+  color: #a8b1aa;
+  font-size: 12px;
+}
+
+/* "Money or points": the points are a total of their own, as big as the money. */
+.points-total ul {
+  color: #78e99c;
+  font-family: "Manrope", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.savings-label {
+  width: 100%;
+  margin: 20px 0 8px;
+  color: #a8b1aa;
+  font-family: "Manrope", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Each card: its badge, name and number of purchases, then what it earned. */
+.savings-cards {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.savings-card {
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 12px;
+  border: 1px solid #263029;
+  border-radius: 10px;
+  background: #121714;
+}
+
+.savings-card .brand-mark {
+  grid-row: 1 / span 3;
+  align-self: start;
+}
+
+.savings-card strong {
+  color: #f3f6f3;
+  font-size: 13px;
+}
+
+.savings-card small {
+  color: #758078;
+  font-size: 11px;
+}
+
+.savings-card-earned {
+  color: #78e99c;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.savings-card-earned.none {
+  color: #758078;
+  font-weight: 400;
+}
+
+.savings-note {
+  width: 100%;
+  margin: 14px 0 0;
+  color: #758078;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.savings-back {
+  margin-top: 16px;
+}
+
+@media (max-width: 640px), (max-height: 500px) {
+  .finder-links {
+    gap: 8px;
+  }
+
+  .savings-screen h1 {
+    text-align: center;
+  }
+
+  .savings-screen .eyebrow {
+    text-align: center;
+  }
+
+  .savings-empty {
+    font-size: 15px;
+  }
+
+  .savings-headline small,
+  .savings-extra small,
+  .savings-count {
+    font-size: 14px;
+  }
+
+  .savings-headline strong {
+    font-size: 42px;
+  }
+
+  .savings-extra ul {
+    font-size: 15px;
+  }
+
+  .points-total ul {
+    font-size: 22px;
+  }
+
+  .savings-label {
+    font-size: 12px;
+  }
+
+  .savings-card {
+    padding: 12px 14px;
+  }
+
+  .savings-card strong,
+  .savings-card-earned {
+    font-size: 15px;
+  }
+
+  .savings-card small {
+    font-size: 13px;
+  }
+
+  .savings-note {
+    font-size: 13px;
+  }
+
+  .savings-back {
+    width: 100%;
+    height: 50px;
+  }
+}

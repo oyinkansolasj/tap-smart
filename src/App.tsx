@@ -1,6 +1,6 @@
 // Loads the card catalogue and the user's saved setup, then shows the screens:
 // no cards saved yet -> setup (goal, then add cards); otherwise -> "Which card?" -> "Best card".
-// "My wallet" (the user's cards, goal and data) is only opened from "Which card?" when the user needs it.
+// "My wallet" (the user's cards, goal and data) and "My savings" are opened from "Which card?" when needed.
 
 import { useEffect, useState } from "react";
 import { CatalogueContext } from "./catalogueContext.ts";
@@ -9,6 +9,7 @@ import { CardsScreen } from "./components/CardsScreen.tsx";
 import { FinderScreen, type OwnPlace, type PurchaseRequest, type RecentPlace } from "./components/FinderScreen.tsx";
 import { GoalScreen } from "./components/GoalScreen.tsx";
 import { ResultsScreen } from "./components/ResultsScreen.tsx";
+import { SavingsScreen } from "./components/SavingsScreen.tsx";
 import { Shell } from "./components/Shell.tsx";
 import { WalletScreen } from "./components/WalletScreen.tsx";
 import {
@@ -32,7 +33,7 @@ import { choiceFor, goalFor, type GoalChoice } from "./goals.ts";
 import { todayLocal } from "./till.ts";
 import { withUsage } from "./usage.ts";
 
-type Screen = "goal" | "cards" | "wallet" | "finder" | "results";
+type Screen = "goal" | "cards" | "wallet" | "savings" | "finder" | "results";
 
 // What's saved on the device. userCards only holds cards that are in the catalogue.
 type Saved = { catalogue: Catalogue; userCards: UserCard[]; preferences: UserPreferences };
@@ -309,6 +310,13 @@ export default function App() {
         onDeleteAll={deleteAll}
       />
     );
+  } else if (screen === "savings") {
+    page = <SavingsScreen
+        catalogue={catalogue}
+        purchases={purchases}
+        goal={saved.preferences.goal}
+        onBack={() => setScreen("finder")}
+      />;
   } else if (screen === "results" && ranking) {
     page = (
       <ResultsScreen
@@ -328,6 +336,7 @@ export default function App() {
         recent={places.recent}
         onForget={forget}
         onOpenWallet={openWallet}
+        onOpenSavings={() => setScreen("savings")}
         onFind={find}
       />
     );

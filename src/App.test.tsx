@@ -343,6 +343,37 @@ describe('reward limits', () => {
   });
 });
 
+describe('My savings', () => {
+  it('adds up what purchases logged with "Paid with this" earned, and goes back to "Which card?"', async () => {
+    await addCard({ cardId: 'chase-current-account' });
+    await savePreferences({ goal: { kind: 'cash_only' }, pencePerUnitOverrides: {} });
+    const user = userEvent.setup();
+    render(<App />);
+    await finderHeading();
+
+    await user.click(screen.getByRole('button', { name: /My savings/ }));
+    expect(await screen.findByText(/Nothing here yet/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Back/ }));
+    await finderHeading();
+
+    // £40 at Tesco with Chase earns £0.80 back (2%).
+    await user.type(screen.getByRole('textbox', { name: 'Where are you paying?' }), 'Tesco');
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '40');
+    await user.click(screen.getByRole('button', { name: /Find best card/ }));
+    await user.click(await screen.findByRole('button', { name: 'Paid with this' }));
+    await screen.findByRole('button', { name: /Saved/ });
+    await user.click(screen.getByRole('button', { name: /New payment/ }));
+    await finderHeading();
+
+    await user.click(screen.getByRole('button', { name: /My savings/ }));
+    await screen.findByRole('heading', { name: 'My savings' });
+    expect(screen.getByText('Money back')).toBeTruthy();
+    expect(screen.getByText('£0.80')).toBeTruthy();
+    expect(screen.getByText('From 1 purchase you logged with “Paid with this”.')).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'By card' })).getByText(/Chase Current Account/)).toBeTruthy();
+  });
+});
+
 describe('deleting all data', () => {
   it('wipes cards, purchases and places from the device and starts setup again', async () => {
     await addCard({ cardId: 'chase-current-account' });
