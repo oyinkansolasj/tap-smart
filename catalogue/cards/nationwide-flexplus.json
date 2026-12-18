@@ -1,0 +1,45 @@
+{
+  "id": "nationwide-flexplus",
+  "issuer": "nationwide",
+  "name": "Nationwide FlexPlus (debit card)",
+  "aliases": [
+    "Nationwide",
+    "FlexPlus"
+  ],
+  "network": "visa",
+  "type": "debit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 1800,
+    "feeNotes": "£18 a month. Includes travel, mobile phone and breakdown insurance."
+  },
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "nationwide-flexplus-everywhere",
+      "description": "No reward on card spending",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.nationwide.co.uk/guides/understanding-the-basics/sending-money-abroad"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.nationwide.co.uk/guides/understanding-the-basics/sending-money-abroad"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "No fee on debit card payments abroad. Nationwide cards are Visa."
+  }
+}

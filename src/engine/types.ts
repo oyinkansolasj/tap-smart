@@ -104,6 +104,8 @@ export interface RewardRule {
   validFrom?: IsoDate;
   validUntil?: IsoDate;
   priority: number;
+  // Shown with the result whenever this rule earns, e.g. when the bank may not count every shop in the category.
+  warning?: string;
   verification: Verification;
 }
 

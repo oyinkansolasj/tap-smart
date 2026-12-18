@@ -1,0 +1,75 @@
+{
+  "id": "nationwide-flexdirect",
+  "issuer": "nationwide",
+  "name": "Nationwide FlexDirect (debit card)",
+  "aliases": [
+    "Nationwide",
+    "FlexDirect"
+  ],
+  "network": "visa",
+  "type": "debit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "foreignTransactionFeePercent": 2.99,
+  "rules": [
+    {
+      "id": "nationwide-flexdirect-everywhere",
+      "description": "No reward on card spending after the first year",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.nationwide.co.uk/current-accounts/flexdirect",
+          "https://www.nationwide.co.uk/media/news/nationwide-upgrades-popular-flexdirect-current-account-offering-gbp-295-of-value-in-first-year",
+          "https://www.nationwide.co.uk/guides/understanding-the-basics/sending-money-abroad"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    },
+    {
+      "id": "nationwide-flexdirect-first-year-1pc",
+      "description": "1% cashback on debit card spending in the first year, up to £5 a month",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 1
+      },
+      "cap": {
+        "maxUnits": 5,
+        "period": "month"
+      },
+      "introWindow": {
+        "monthsFromCardOpen": 12
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.nationwide.co.uk/current-accounts/flexdirect",
+          "https://www.nationwide.co.uk/media/news/nationwide-upgrades-popular-flexdirect-current-account-offering-gbp-295-of-value-in-first-year",
+          "https://www.nationwide.co.uk/guides/understanding-the-basics/sending-money-abroad"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Needs a monthly pay-in (sources say £1,000 or £1,500) and no earlier FlexDirect incentive; the app can't check these."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.nationwide.co.uk/current-accounts/flexdirect",
+      "https://www.nationwide.co.uk/media/news/nationwide-upgrades-popular-flexdirect-current-account-offering-gbp-295-of-value-in-first-year",
+      "https://www.nationwide.co.uk/guides/understanding-the-basics/sending-money-abroad"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "2.99% on debit card payments in a foreign currency. Nationwide cards are Visa."
+  }
+}

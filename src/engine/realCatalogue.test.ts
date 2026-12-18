@@ -52,3 +52,80 @@ describe('Batch 1 banks', () => {
     for (const r of results.slice(-2)) expect(r.valuePence).toBeLessThan(0);
   });
 });
+
+describe('Batch 2 banks', () => {
+  function result(cardId: string, purchase: Purchase, openedOn?: string) {
+    const [r] = rank({ catalogue: realCatalogue, purchase: { date: '2026-12-15', ...purchase }, userCards: [{ cardId, openedOn }], preferences: cash });
+    return r;
+  }
+
+  it('Lloyds Ultra pays 1% in its first year and 0.25% after, with no fee abroad', () => {
+    expect(result('lloyds-ultra', { amountPence: 10000, category: 'other' }, '2026-06-01').valuePence).toBe(100);
+    expect(result('lloyds-ultra', { amountPence: 10000, category: 'other' }, '2025-06-01').valuePence).toBe(25);
+    expect(result('lloyds-ultra', { amountPence: 10000, category: 'other', foreignCurrency: true }, '2025-06-01').valuePence).toBe(25);
+  });
+
+  it('Santander Rewards pays 3% on travel and dining in the first year, but not on supermarket petrol', () => {
+    const year1 = '2026-06-01';
+    expect(result('santander-rewards-credit-card', { amountPence: 10000, category: 'fuel' }, year1).valuePence).toBe(300);
+    expect(result('santander-rewards-credit-card', { amountPence: 10000, category: 'taxi_rideshare' }, year1).valuePence).toBe(300);
+    expect(result('santander-rewards-credit-card', { amountPence: 10000, category: 'supermarket_petrol' }, year1).valuePence).toBe(25);
+    expect(result('santander-rewards-credit-card', { amountPence: 10000, category: 'fuel' }, '2025-06-01').valuePence).toBe(25);
+  });
+
+  it('warns that pubs and bars may not count as eating out for Santander Rewards, but only on dining', () => {
+    const dining = result('santander-rewards-credit-card', { amountPence: 10000, category: 'dining' }, '2026-06-01');
+    expect(dining.valuePence).toBe(300);
+    expect(dining.warnings).toContain('Pubs, bars and hotel restaurants might not count as eating out for this card, so they may earn 0.25% instead of 3%.');
+    expect(result('santander-rewards-credit-card', { amountPence: 10000, category: 'fuel' }, '2026-06-01').warnings).toEqual([]);
+  });
+
+  it('caps Santander Edge credit at £10 a month', () => {
+    expect(result('santander-edge-credit-card', { amountPence: 50000, category: 'other' }).valuePence).toBe(500);
+    expect(result('santander-edge-credit-card', { amountPence: 200000, category: 'other' }).valuePence).toBe(1000);
+  });
+
+  it('Nationwide FlexDirect pays 1% up to £5 a month in its first year only', () => {
+    expect(result('nationwide-flexdirect', { amountPence: 10000, category: 'other' }, '2026-06-01').valuePence).toBe(100);
+    expect(result('nationwide-flexdirect', { amountPence: 100000, category: 'other' }, '2026-06-01').valuePence).toBe(500);
+    expect(result('nationwide-flexdirect', { amountPence: 10000, category: 'other' }, '2025-06-01').valuePence).toBe(0);
+  });
+
+  it('HSBC Rewards pays 0.2%, which the 2.99% fee wipes out abroad', () => {
+    expect(result('hsbc-rewards-credit-card', { amountPence: 10000, category: 'other' }).valuePence).toBe(20);
+    expect(result('hsbc-rewards-credit-card', { amountPence: 10000, category: 'other', foreignCurrency: true }).valuePence).toBe(-279);
+  });
+
+  it('abroad, the fee-free debit cards beat the ones that charge', () => {
+    const ids = ['lloyds-classic-current-account', 'lloyds-club-current-account', 'hsbc-current-account', 'halifax-current-account', 'halifax-reward-current-account', 'nationwide-flexaccount', 'nationwide-flexplus', 'santander-edge-current-account'];
+    const results = rank({
+      catalogue: realCatalogue,
+      purchase: { date: '2026-12-15', amountPence: 10000, category: 'other', foreignCurrency: true },
+      userCards: ids.map((cardId) => ({ cardId })),
+      preferences: cash,
+    });
+    const value = Object.fromEntries(results.map((r) => [r.cardId, r.valuePence]));
+    expect(value).toEqual({
+      'lloyds-club-current-account': 0,
+      'halifax-reward-current-account': 0,
+      'nationwide-flexplus': 0,
+      'santander-edge-current-account': 0,
+      'hsbc-current-account': -275,
+      'lloyds-classic-current-account': -299,
+      'halifax-current-account': -299,
+      'nationwide-flexaccount': -299,
+    });
+    expect(results.slice(0, 4).every((r) => r.valuePence === 0)).toBe(true);
+  });
+
+  it('Lloyds World Elite pays 0.5%, and 1% once £15,000 has been spent in the card year', () => {
+    expect(result('lloyds-world-elite', { amountPence: 10000, category: 'other' }).valuePence).toBe(50);
+    const [after] = rank({
+      catalogue: realCatalogue,
+      purchase: { date: '2026-12-15', amountPence: 10000, category: 'other' },
+      userCards: [{ cardId: 'lloyds-world-elite', spendThisPeriodPence: 1500000 }],
+      preferences: cash,
+    });
+    expect(after.valuePence).toBe(100);
+  });
+});

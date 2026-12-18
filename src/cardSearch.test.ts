@@ -15,21 +15,34 @@ describe('searchCards', () => {
 
   it('lists all of a bank’s cards from the first few letters of its name', () => {
     expect(ids('ame')).toEqual(AMEX);
-    expect(ids('nat')).toEqual(NATWEST);
+    expect(ids('natw')).toEqual(NATWEST);
+    // "nat" is also the start of Nationwide.
+    expect(ids('nat')).toEqual(['nationwide-flexaccount', 'nationwide-flexdirect', 'nationwide-flexplus', 'nationwide-member-credit-card', ...NATWEST]);
     expect(ids('rev').sort()).toEqual(['revolut-metal', 'revolut-plus', 'revolut-premium', 'revolut-standard', 'revolut-ultra']);
   });
 
   it('finds cards by their aliases', () => {
     expect(ids('amex')).toEqual(AMEX);
-    // "BA" is also the start of Barclaycard and Barclays, so those come up too.
-    expect(ids('BA')).toEqual(['amex-british-airways', 'barclaycard-avios', 'barclaycard-avios-plus', 'barclaycard-rewards']);
+    // "BA" is also the start of Barclaycard, Barclays and "Bank" (Lloyds Bank, HSBC Bank Account), so those come up too.
+    expect(ids('BA')).toEqual([
+      'amex-british-airways',
+      'barclaycard-avios',
+      'barclaycard-avios-plus',
+      'barclaycard-rewards',
+      'hsbc-current-account',
+      'lloyds-classic-current-account',
+      'lloyds-club-current-account',
+      'lloyds-ultra',
+      'lloyds-world-elite',
+    ]);
     expect(ids('nat west')).toEqual(NATWEST);
   });
 
   it('finds a card from the start of any word in its name', () => {
     expect(ids('british airways')).toEqual(['amex-british-airways']);
-    expect(ids('plat')).toEqual(['amex-platinum-cashback-everyday']);
-    expect(ids('gold')).toEqual(['amex-preferred-rewards-gold']);
+    // Club Lloyds Platinum and Gold are aliases of the Club Lloyds card.
+    expect(ids('plat')).toEqual(['amex-platinum-cashback-everyday', 'lloyds-club-current-account']);
+    expect(ids('amex gold')).toEqual(['amex-preferred-rewards-gold']);
     expect(ids('cash')).toEqual(['amex-platinum-cashback-everyday']);
     expect(ids('rev met')).toEqual(['revolut-metal']);
   });
@@ -44,8 +57,8 @@ describe('searchCards', () => {
   });
 
   it('finds nothing for a card it does not support', () => {
-    expect(ids('lloyds')).toEqual([]);
-    expect(ids('hsbc')).toEqual([]);
+    expect(ids('tesco')).toEqual([]);
+    expect(ids('virgin')).toEqual([]);
   });
 });
 

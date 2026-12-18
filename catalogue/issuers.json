@@ -2,8 +2,13 @@
   { "id": "amex", "name": "American Express", "shortName": "Amex", "colour": "#286a79" },
   { "id": "barclaycard", "name": "Barclaycard", "colour": "#00668f" },
   { "id": "chase", "name": "Chase", "colour": "#1a5fa8" },
+  { "id": "halifax", "name": "Halifax", "colour": "#005eb8" },
+  { "id": "hsbc", "name": "HSBC", "colour": "#db0011" },
+  { "id": "lloyds", "name": "Lloyds Bank", "shortName": "Lloyds", "colour": "#006a4d" },
   { "id": "monzo", "name": "Monzo", "colour": "#e8483b" },
+  { "id": "nationwide", "name": "Nationwide", "colour": "#1c2a5c" },
   { "id": "natwest", "name": "NatWest", "colour": "#564088" },
   { "id": "revolut", "name": "Revolut", "colour": "#202328", "markColour": "#ebeee9" },
+  { "id": "santander", "name": "Santander", "colour": "#ec0000" },
   { "id": "starling", "name": "Starling", "colour": "#5b2fc0" }
 ]

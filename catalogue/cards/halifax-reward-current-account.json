@@ -1,0 +1,47 @@
+{
+  "id": "halifax-reward-current-account",
+  "issuer": "halifax",
+  "name": "Halifax Reward Current Account (debit card)",
+  "aliases": [
+    "Halifax",
+    "Reward",
+    "Ultimate Reward"
+  ],
+  "network": "visa",
+  "type": "debit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 300,
+    "feeNotes": "Reward: £3 a month, waived in any month you pay in £1,500 or more. Ultimate Reward has its own fee."
+  },
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "halifax-reward-everywhere",
+      "description": "No reward on card spending",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+              "https://www.halifax.co.uk/travel/help-guidance/using-debit-credit-cards-abroad.html"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "The monthly reward and Cashback Extras aren't per purchase, so they aren't included."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.halifax.co.uk/travel/help-guidance/using-debit-credit-cards-abroad.html"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "No fee on Reward, Ultimate Reward, Student and Graduate debit cards abroad. Halifax is being folded into Lloyds; existing cards are being replaced like-for-like."
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "hsbc-current-account",
+  "issuer": "hsbc",
+  "name": "HSBC Bank Account (debit card)",
+  "aliases": [
+    "HSBC UK",
+    "Advance"
+  ],
+  "network": "visa",
+  "type": "debit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "foreignTransactionFeePercent": 2.75,
+  "rules": [
+    {
+      "id": "hsbc-current-everywhere",
+      "description": "No reward on card spending",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.hsbc.co.uk/international/using-your-card-abroad-fees-and-charges-explained/"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.hsbc.co.uk/international/using-your-card-abroad-fees-and-charges-explained/"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "2.75% on debit card payments in a foreign currency (HSBC: \"For other HSBC accounts, there's a fee of 2.75% for debit cards and 2.99% for credit cards\"). Premier is only exempt from the cash machine fee, not this one."
+  }
+}

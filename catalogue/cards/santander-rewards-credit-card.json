@@ -1,0 +1,101 @@
+{
+  "id": "santander-rewards-credit-card",
+  "issuer": "santander",
+  "name": "Santander Rewards Credit Card",
+  "aliases": [
+    "Rewards"
+  ],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 24.9,
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "santander-rewards-everywhere",
+      "description": "0.25% cashback on everything else",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0.25
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.santander.co.uk/personal/credit-cards/santander-rewards-credit-card",
+          "https://www.santander.co.uk/assets/s3fs-public/AD_documents/Cashback_Terms_for_your_Santander_Rewards_Credit_Card_ACSMC1133JUN26PUBCDT.pdf"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    },
+    {
+      "id": "santander-rewards-first-year-travel-3pc",
+      "description": "3% cashback on petrol, everyday travel and taxis in the first year",
+      "match": {
+        "categories": [
+          "fuel",
+          "public_transport",
+          "taxi_rideshare"
+        ]
+      },
+      "earn": {
+        "type": "percent",
+        "percent": 3
+      },
+      "introWindow": {
+        "monthsFromCardOpen": 12
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.santander.co.uk/personal/credit-cards/santander-rewards-credit-card",
+          "https://www.santander.co.uk/assets/s3fs-public/AD_documents/Cashback_Terms_for_your_Santander_Rewards_Credit_Card_ACSMC1133JUN26PUBCDT.pdf"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Petrol, diesel and EV charging, trains, buses and taxis. Supermarket petrol is left at 0.25%: Santander's terms say some supermarket forecourts don't use a petrol station merchant code."
+      }
+    },
+    {
+      "id": "santander-rewards-first-year-dining-3pc",
+      "description": "3% cashback on eating out and takeaways in the first year",
+      "match": {
+        "categories": [
+          "dining"
+        ]
+      },
+      "earn": {
+        "type": "percent",
+        "percent": 3
+      },
+      "introWindow": {
+        "monthsFromCardOpen": 12
+      },
+      "priority": 10,
+      "warning": "Pubs, bars and hotel restaurants might not count as eating out for this card, so they may earn 0.25% instead of 3%.",
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.santander.co.uk/personal/credit-cards/santander-rewards-credit-card",
+          "https://www.santander.co.uk/assets/s3fs-public/AD_documents/Cashback_Terms_for_your_Santander_Rewards_Credit_Card_ACSMC1133JUN26PUBCDT.pdf"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Restaurants, coffee shops, cafes, takeaways and deliveries. Santander says pubs, bars and hotel restaurants might not earn 3%."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.santander.co.uk/personal/credit-cards/santander-rewards-credit-card",
+      "https://www.santander.co.uk/assets/s3fs-public/AD_documents/Cashback_Terms_for_your_Santander_Rewards_Credit_Card_ACSMC1133JUN26PUBCDT.pdf"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "No monthly fee, no cap on cashback, paid monthly. No foreign exchange fees. Representative 24.9% APR (variable)."
+  }
+}

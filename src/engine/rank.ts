@@ -88,6 +88,7 @@ function rankCard(catalogue: Catalogue, ctx: PurchaseContext, userCard: UserCard
     const spentSoFar = ctx.amountPence - spendLeft;
     const earned = ruleUnits(rule, spendLeft, (userCard.spendThisPeriodPence ?? 0) + spentSoFar, currency);
     ruleId ??= rule.id;
+    if (rule.warning && !warnings.includes(rule.warning)) warnings.push(rule.warning);
 
     if (earned <= capLeft) {
       units += earned;

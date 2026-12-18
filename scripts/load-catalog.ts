@@ -69,6 +69,7 @@ const rule = z
     validFrom: isoDate.optional(),
     validUntil: isoDate.optional(),
     priority: z.int().min(0),
+    warning: z.string().min(1).optional(),
     verification,
   })
   .superRefine((r, ctx) => {

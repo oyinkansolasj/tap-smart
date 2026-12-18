@@ -1,0 +1,61 @@
+{
+  "id": "lloyds-world-elite",
+  "issuer": "lloyds",
+  "name": "Lloyds World Elite Mastercard",
+  "aliases": [
+    "Lloyds Bank",
+    "World Elite"
+  ],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 1500,
+    "feeNotes": "£15 a month (£180 a year)."
+  },
+  "representativeAprPercent": 55,
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "lloyds-world-elite-everywhere",
+      "description": "0.5% cashback on the first £15,000 each card year, then 1%",
+      "match": {},
+      "tiers": [
+        {
+          "upToPence": 1500000,
+          "earn": {
+            "type": "percent",
+            "percent": 0.5
+          }
+        },
+        {
+          "earn": {
+            "type": "percent",
+            "percent": 1
+          }
+        }
+      ],
+      "tierPeriod": "cardmember_year",
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.lloydsbank.com/credit-cards/mastercard-world-elite.html"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Cashback is paid monthly, the day after the statement date."
+      }
+    }
+  ],
+  "verification": {
+    "status": "third_party",
+    "sourceUrls": [
+      "https://www.lloydsbank.com/credit-cards/mastercard-world-elite.html",
+      "https://www.headforpoints.com/2024/06/15/review-lloyds-bank-world-elite-mastercard-credit-card",
+      "https://depositscout.com/banks/lloyds/credit-cards/world-elite-mastercard"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "No foreign transaction fee per Head for Points (2024) and DepositScout (August 2026); the 2023 launch terms said 2.95%. Not yet checked against Lloyds' summary box. Representative 55% APR (variable) per Head for Points, which includes the £15 monthly fee."
+  }
+}

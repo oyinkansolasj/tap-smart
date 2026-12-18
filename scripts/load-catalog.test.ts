@@ -121,6 +121,6 @@ describe('banks', () => {
 
   it('includes the banks in the built catalogue', async () => {
     const { catalogue } = await loadCatalogue();
-    expect(catalogue!.issuers.map((i) => i.id)).toEqual(['amex', 'barclaycard', 'chase', 'monzo', 'natwest', 'revolut', 'starling']);
+    expect(catalogue!.issuers.map((i) => i.id)).toEqual(['amex', 'barclaycard', 'chase', 'halifax', 'hsbc', 'lloyds', 'monzo', 'nationwide', 'natwest', 'revolut', 'santander', 'starling']);
   });
 });

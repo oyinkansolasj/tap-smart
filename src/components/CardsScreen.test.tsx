@@ -112,7 +112,7 @@ describe('the card search', () => {
 
   it('removes a card with its ✕ button', async () => {
     const user = open();
-    await user.type(search(), 'gold');
+    await user.type(search(), 'amex gold');
     await user.click(screen.getByRole('button', { name: /^Add / }));
     await user.click(screen.getByRole('button', { name: 'Remove American Express Preferred Rewards Gold Credit Card' }));
 
@@ -122,7 +122,7 @@ describe('the card search', () => {
 
   it('says when a card is not supported yet', async () => {
     const user = open();
-    await user.type(search(), 'lloyds');
+    await user.type(search(), 'tesco bank');
     expect(screen.getByText("We don't support that card yet.")).toBeTruthy();
   });
 });
@@ -137,7 +137,7 @@ describe('when did you get this card?', () => {
 
   it('is only asked for cards with an intro offer', async () => {
     const user = open();
-    await user.type(search(), 'gold');
+    await user.type(search(), 'amex gold');
     await user.click(screen.getByRole('button', { name: /^Add / }));
     expect(screen.queryByRole('group')).toBeNull();
 
