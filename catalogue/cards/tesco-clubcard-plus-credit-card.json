@@ -1,0 +1,102 @@
+{
+  "id": "tesco-clubcard-plus-credit-card",
+  "issuer": "tesco-bank",
+  "name": "Tesco Bank Clubcard Plus Credit Card",
+  "aliases": [
+    "Tesco",
+    "Clubcard",
+    "Clubcard Plus"
+  ],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "tesco-clubcard",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0,
+    "feeNotes": "No card fee, but you need Clubcard Plus (£7.99 a month)."
+  },
+  "representativeAprPercent": 37.7,
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "tesco-clubcard-plus-everywhere",
+      "description": "1 extra Clubcard point for every £8 spent outside Tesco",
+      "match": {},
+      "earn": {
+        "type": "per_pound",
+        "units": 1,
+        "perPounds": 8,
+        "rounding": "floor"
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.tescobank.com/credit-cards/clubcard-plus/",
+          "https://www.tescobank.com/credit-cards/rewards/"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Per purchase, so a purchase under £8 earns nothing."
+      }
+    },
+    {
+      "id": "tesco-clubcard-plus-tesco",
+      "description": "1 extra Clubcard point for every £4 spent at Tesco, on top of your normal Clubcard points",
+      "match": {
+        "shopIds": [
+          "tesco"
+        ]
+      },
+      "earn": {
+        "type": "per_pound",
+        "units": 1,
+        "perPounds": 4,
+        "rounding": "floor"
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.tescobank.com/credit-cards/clubcard-plus/",
+          "https://www.tescobank.com/credit-cards/rewards/"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Only the points the card adds are counted. The normal 1 point per £1 comes from scanning your Clubcard, whichever card you pay with."
+      }
+    },
+    {
+      "id": "tesco-clubcard-plus-tesco-fuel",
+      "description": "1 Clubcard point for every £4 spent on Tesco fuel",
+      "match": {
+        "shopIds": [
+          "tesco-petrol"
+        ]
+      },
+      "earn": {
+        "type": "per_pound",
+        "units": 1,
+        "perPounds": 4,
+        "rounding": "floor"
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.tescobank.com/credit-cards/clubcard-plus/",
+          "https://www.tescobank.com/credit-cards/rewards/"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Tesco also gives 1 point per litre, which the app can't count because it doesn't know litres. Esso stations at Tesco are excluded."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.tescobank.com/credit-cards/clubcard-plus/",
+      "https://www.tescobank.com/credit-cards/rewards/"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "No foreign exchange fees while you keep your Clubcard Plus subscription; if you cancel it, Tesco charges 2.75% after 30 days' notice. Earns the same as the standard Clubcard Credit Card. 37.7% APR representative includes a 19.9% variable purchase rate and the £7.99 monthly Clubcard Plus subscription."
+  }
+}

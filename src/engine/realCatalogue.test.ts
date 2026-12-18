@@ -129,3 +129,50 @@ describe('Batch 2 banks', () => {
     expect(after.valuePence).toBe(100);
   });
 });
+
+describe('Batch 3 shop cards', () => {
+  function value(cardId: string, purchase: Purchase, openedOn?: string) {
+    const [r] = rank({ catalogue: realCatalogue, purchase: { date: '2026-12-15', ...purchase }, userCards: [{ cardId, openedOn }], preferences: { goal: { kind: 'max_value' }, pencePerUnitOverrides: {} } });
+    return r.valuePence;
+  }
+
+  it('Tesco cards count only the extra Clubcard points, per whole £4 at Tesco and £8 elsewhere', () => {
+    expect(value('tesco-clubcard-credit-card', { amountPence: 4000, shopId: 'tesco' })).toBe(10);
+    expect(value('tesco-clubcard-credit-card', { amountPence: 399, shopId: 'tesco' })).toBe(0);
+    expect(value('tesco-clubcard-credit-card', { amountPence: 4000, shopId: 'amazon' })).toBe(5);
+    expect(value('tesco-clubcard-credit-card', { amountPence: 4000, shopId: 'tesco-petrol' })).toBe(10);
+  });
+
+  it('Clubcard Plus has no fee abroad, the standard Clubcard card charges 2.75%', () => {
+    expect(value('tesco-clubcard-plus-credit-card', { amountPence: 8000, category: 'other', foreignCurrency: true })).toBe(10);
+    expect(value('tesco-clubcard-credit-card', { amountPence: 8000, category: 'other', foreignCurrency: true })).toBe(10 - 220);
+  });
+
+  it('John Lewis pays 1.25% at John Lewis and Waitrose, 0.1% elsewhere', () => {
+    expect(value('john-lewis-partnership-card', { amountPence: 10000, shopId: 'waitrose' })).toBe(125);
+    expect(value('john-lewis-partnership-card', { amountPence: 10000, shopId: 'john-lewis' })).toBe(125);
+    expect(value('john-lewis-partnership-card', { amountPence: 10000, shopId: 'tesco' })).toBe(10);
+  });
+
+  it('M&S pays 5 points per £1 at both M&S shops for 6 months, then 1', () => {
+    expect(value('ms-rewards-credit-card', { amountPence: 10000, shopId: 'marks-and-spencer-food' }, '2026-10-01')).toBe(500);
+    expect(value('ms-rewards-credit-card', { amountPence: 10000, shopId: 'marks-and-spencer' }, '2026-01-01')).toBe(100);
+    expect(value('ms-rewards-credit-card', { amountPence: 10000, shopId: 'tesco' })).toBe(20);
+  });
+
+  it('NatWest Nectar counts only its extra points, and earns nothing in a foreign currency', () => {
+    expect(value('natwest-nectar-credit-card', { amountPence: 10000, shopId: 'sainsburys' })).toBe(25);
+    expect(value('natwest-nectar-credit-card', { amountPence: 10000, shopId: 'tesco' })).toBe(10);
+    expect(value('natwest-nectar-credit-card', { amountPence: 10000, category: 'other', foreignCurrency: true })).toBe(-275);
+  });
+
+  it('Virgin Atlantic Reward+ earns twice as many Virgin Points as Reward', () => {
+    expect(value('virgin-atlantic-reward', { amountPence: 10000, category: 'other' })).toBe(75);
+    expect(value('virgin-atlantic-reward-plus', { amountPence: 10000, category: 'other' })).toBe(150);
+  });
+
+  it('M&S Food counts as a supermarket for other cards, but M&S clothing does not', () => {
+    expect(value('monzo-aura', { amountPence: 10000, shopId: 'marks-and-spencer-food' })).toBe(100);
+    expect(value('monzo-aura', { amountPence: 10000, shopId: 'marks-and-spencer' })).toBe(50);
+  });
+});

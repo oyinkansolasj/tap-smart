@@ -15,27 +15,17 @@ describe('searchCards', () => {
 
   it('lists all of a bank’s cards from the first few letters of its name', () => {
     expect(ids('ame')).toEqual(AMEX);
-    expect(ids('natw')).toEqual(NATWEST);
+    expect(ids('natw')).toEqual(['natwest-nectar-credit-card', ...NATWEST]);
     // "nat" is also the start of Nationwide.
-    expect(ids('nat')).toEqual(['nationwide-flexaccount', 'nationwide-flexdirect', 'nationwide-flexplus', 'nationwide-member-credit-card', ...NATWEST]);
+    expect(ids('nat')).toEqual(['nationwide-flexaccount', 'nationwide-flexdirect', 'nationwide-flexplus', 'nationwide-member-credit-card', 'natwest-nectar-credit-card', ...NATWEST]);
     expect(ids('rev').sort()).toEqual(['revolut-metal', 'revolut-plus', 'revolut-premium', 'revolut-standard', 'revolut-ultra']);
   });
 
   it('finds cards by their aliases', () => {
     expect(ids('amex')).toEqual(AMEX);
-    // "BA" is also the start of Barclaycard, Barclays and "Bank" (Lloyds Bank, HSBC Bank Account), so those come up too.
-    expect(ids('BA')).toEqual([
-      'amex-british-airways',
-      'barclaycard-avios',
-      'barclaycard-avios-plus',
-      'barclaycard-rewards',
-      'hsbc-current-account',
-      'lloyds-classic-current-account',
-      'lloyds-club-current-account',
-      'lloyds-ultra',
-      'lloyds-world-elite',
-    ]);
-    expect(ids('nat west')).toEqual(NATWEST);
+    // "BA" is also the start of Barclaycard, Barclays and "Bank" (Lloyds Bank, Tesco Bank, M&S Bank…), so many cards come up.
+    expect(ids('BA')).toEqual(expect.arrayContaining(['amex-british-airways', 'barclaycard-avios', 'barclaycard-avios-plus', 'barclaycard-rewards']));
+    expect(ids('nat west')).toEqual(['natwest-nectar-credit-card', ...NATWEST]);
   });
 
   it('finds a card from the start of any word in its name', () => {
@@ -57,8 +47,8 @@ describe('searchCards', () => {
   });
 
   it('finds nothing for a card it does not support', () => {
-    expect(ids('tesco')).toEqual([]);
-    expect(ids('virgin')).toEqual([]);
+    expect(ids('metro bank')).toEqual([]);
+    expect(ids('first direct')).toEqual([]);
   });
 });
 

@@ -122,7 +122,7 @@ describe('the card search', () => {
 
   it('says when a card is not supported yet', async () => {
     const user = open();
-    await user.type(search(), 'tesco bank');
+    await user.type(search(), 'metro bank');
     expect(screen.getByText("We don't support that card yet.")).toBeTruthy();
   });
 });

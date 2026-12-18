@@ -1,0 +1,98 @@
+{
+  "id": "tesco-clubcard-credit-card",
+  "issuer": "tesco-bank",
+  "name": "Tesco Bank Clubcard Credit Card",
+  "aliases": [
+    "Tesco",
+    "Clubcard",
+    "Everyday Low APR"
+  ],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "tesco-clubcard",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 12.9,
+  "foreignTransactionFeePercent": 2.75,
+  "rules": [
+    {
+      "id": "tesco-clubcard-everywhere",
+      "description": "1 extra Clubcard point for every £8 spent outside Tesco",
+      "match": {},
+      "earn": {
+        "type": "per_pound",
+        "units": 1,
+        "perPounds": 8,
+        "rounding": "floor"
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.tescobank.com/credit-cards/rewards/"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Per purchase, so a purchase under £8 earns nothing."
+      }
+    },
+    {
+      "id": "tesco-clubcard-tesco",
+      "description": "1 extra Clubcard point for every £4 spent at Tesco, on top of your normal Clubcard points",
+      "match": {
+        "shopIds": [
+          "tesco"
+        ]
+      },
+      "earn": {
+        "type": "per_pound",
+        "units": 1,
+        "perPounds": 4,
+        "rounding": "floor"
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.tescobank.com/credit-cards/rewards/"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Only the points the card adds are counted. The normal 1 point per £1 comes from scanning your Clubcard, whichever card you pay with."
+      }
+    },
+    {
+      "id": "tesco-clubcard-tesco-fuel",
+      "description": "1 Clubcard point for every £4 spent on Tesco fuel",
+      "match": {
+        "shopIds": [
+          "tesco-petrol"
+        ]
+      },
+      "earn": {
+        "type": "per_pound",
+        "units": 1,
+        "perPounds": 4,
+        "rounding": "floor"
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.tescobank.com/credit-cards/rewards/"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Tesco also gives 1 point per litre, which the app can't count because it doesn't know litres. Esso stations at Tesco are excluded."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.tescobank.com/credit-cards/rewards/",
+      "https://www.tescobank.com/credit-cards/all-round-credit-cards/"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "2.75% foreign exchange fee on each purchase in a foreign currency. Several Tesco cards are called Clubcard Credit Card; they earn the same, but their APRs differ. 12.9% APR representative (variable) is the Everyday Low APR card's. Run by Barclays since November 2024, still Tesco Bank branded."
+  }
+}

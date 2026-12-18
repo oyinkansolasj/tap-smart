@@ -295,5 +295,55 @@
       "mastercard": "yes",
       "amex": "yes"
     }
+  },
+  {
+    "id": "marks-and-spencer-food",
+    "name": "M&S Food",
+    "aliases": [
+      "marks and spencer food",
+      "marks & spencer food",
+      "m&s simply food",
+      "m and s food"
+    ],
+    "category": "supermarket",
+    "mcc": 5411,
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
+  },
+  {
+    "id": "marks-and-spencer",
+    "name": "M&S",
+    "aliases": [
+      "marks and spencer",
+      "marks & spencer",
+      "m and s",
+      "m&s clothing",
+      "m&s home"
+    ],
+    "category": "other",
+    "mcc": 5311,
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
+  },
+  {
+    "id": "john-lewis",
+    "name": "John Lewis",
+    "aliases": [
+      "john lewis & partners",
+      "john lewis and partners"
+    ],
+    "category": "other",
+    "mcc": 5311,
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
   }
 ]

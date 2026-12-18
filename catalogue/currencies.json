@@ -146,5 +146,85 @@
       "lastVerified": "2026-12-15",
       "notes": "Credited to the statement once a year, or on request."
     }
+  },
+  {
+    "id": "tesco-clubcard",
+    "name": "Tesco Clubcard points",
+    "kind": "points",
+    "defaultPencePerUnit": 1,
+    "userAdjustable": true,
+    "verification": {
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://www.tescobank.com/credit-cards/rewards/"
+      ],
+      "lastVerified": "2026-12-18",
+      "notes": "1 point = 1p off your shopping. Worth up to 2 to 3 times more with Clubcard reward partners, so you can raise it."
+    }
+  },
+  {
+    "id": "virgin-points",
+    "name": "Virgin Points",
+    "kind": "points",
+    "defaultPencePerUnit": 1,
+    "userAdjustable": true,
+    "verification": {
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://uk.virginmoney.com/cards/products/vaa-cards/",
+        "https://www.clearscore.com/learn/credit-cards/virgin-atlantic-reward-credit-cards"
+      ],
+      "lastVerified": "2026-12-18",
+      "notes": "No fixed cash value; about 1p each when spent on Virgin Atlantic flights. Depends on how you spend them."
+    }
+  },
+  {
+    "id": "john-lewis-points",
+    "name": "John Lewis points",
+    "kind": "points",
+    "defaultPencePerUnit": 1,
+    "userAdjustable": false,
+    "verification": {
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://www.johnlewismoney.com/partnership-card",
+        "https://www.which.co.uk/news/article/john-lewis-credit-card-change-what-you-need-to-know-aue907t1HwKn"
+      ],
+      "lastVerified": "2026-12-18",
+      "notes": "500 points = a £5 John Lewis or Waitrose voucher."
+    }
+  },
+  {
+    "id": "ms-rewards-points",
+    "name": "M&S Rewards points",
+    "kind": "points",
+    "defaultPencePerUnit": 1,
+    "userAdjustable": false,
+    "verification": {
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://www.marksandspencer.com/c/money/credit-card/rewards",
+        "https://bank.marksandspencer.com/credit-card/rewards-credit-card"
+      ],
+      "lastVerified": "2026-12-18",
+      "notes": "100 points = £1 in M&S vouchers."
+    }
+  },
+  {
+    "id": "nectar",
+    "name": "Nectar points",
+    "kind": "points",
+    "defaultPencePerUnit": 0.5,
+    "userAdjustable": false,
+    "verification": {
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://www.natwest.com/credit-cards/natwest-nectar-credit-card.html",
+        "https://www.natwest.com/credit-cards/natwest-nectar-credit-card/summary-box.html",
+        "https://www.natwest.com/support-centre/sainsburysbank-transfer-scheme/credit-cards.html"
+      ],
+      "lastVerified": "2026-12-18",
+      "notes": "Nectar points are worth 0.5p each when spent."
+    }
   }
 ]
