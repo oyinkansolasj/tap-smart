@@ -3,7 +3,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { CATEGORIES, type Category, type Pence, type Shop } from "../engine/types.ts";
-import { CATEGORY_LABELS, normalise, parseAmount, searchShops } from "../till.ts";
+import { CATEGORY_LABELS, MAX_AMOUNT_PENCE, normalise, parseAmount, searchShops } from "../till.ts";
 import { Icon, Shell } from "./Shell.tsx";
 
 // What the user asked about. `label` is how the place is shown on the results: the shop's name,
@@ -80,6 +80,8 @@ export function FinderScreen({
   const suggestionCount = ownSuggestions.length + shopSuggestions.length;
   const amountPence = parseAmount(amountText);
   const amountInvalid = amountText.trim() !== "" && amountPence === null;
+  // A real number that's just too big gets its own message.
+  const amountTooBig = amountInvalid && Number(amountText.replace(/[£,\s]/g, "")) * 100 > MAX_AMOUNT_PENCE;
   // A name we don't know needs a category, or the app would have to guess what kind of place it is.
   const unknownPlace = merchant.trim() !== "" && !shop && category === "";
   const valid = Boolean((shop || category !== "") && amountPence !== null);
@@ -147,6 +149,7 @@ export function FinderScreen({
                 }}
                 placeholder="Search for a shop"
                 autoComplete="off"
+                maxLength={60}
               />
             </div>
             {suggestionCount > 0 && (
@@ -252,6 +255,7 @@ export function FinderScreen({
                   inputMode="decimal"
                   autoComplete="off"
                   value={amountText}
+                  maxLength={15}
                   onChange={(event) => setAmountText(event.target.value)}
                   placeholder="0.00"
                   aria-invalid={amountInvalid}
@@ -260,7 +264,7 @@ export function FinderScreen({
               </div>
               {amountInvalid && (
                 <p className="field-error" id="amount-error">
-                  Enter an amount like 12.50
+                  {amountTooBig ? "Enter an amount up to £1,000,000" : "Enter an amount like 12.50"}
                 </p>
               )}
             </div>

@@ -132,6 +132,20 @@ describe('banks', () => {
     );
   });
 
+  it('rejects a terms link that is not an https:// web address', async () => {
+    dir = mkdtempSync(path.join(tmpdir(), 'catalogue-'));
+    cpSync(path.join(ROOT, 'catalogue'), path.join(dir, 'catalogue'), { recursive: true });
+    const file = path.join(dir, 'catalogue', 'cards', 'natwest-reward-credit.json');
+    const text = readFileSync(file, 'utf8');
+    const url = text.match(/"https:\/\/[^"]+"/)![0];
+    for (const bad of ['javascript:alert(1)', 'http://www.natwest.com/']) {
+      writeFileSync(file, text.replace(url, JSON.stringify(bad)));
+      const result = await loadCatalogue(dir);
+      expect(result.catalogue).toBeUndefined();
+      expect(result.errors.join('\n')).toContain('must be an https:// web address');
+    }
+  });
+
   it('includes the banks in the built catalogue', async () => {
     const { catalogue } = await loadCatalogue();
     expect(catalogue!.issuers.map((i) => i.id)).toEqual(['amex', 'barclaycard', 'chase', 'halifax', 'hsbc', 'john-lewis', 'lloyds', 'monzo', 'ms-bank', 'nationwide', 'natwest', 'revolut', 'santander', 'starling', 'tesco-bank', 'virgin-money']);

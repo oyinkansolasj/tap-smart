@@ -45,11 +45,14 @@ export function searchShops<T extends Pick<Shop, 'name'> & { aliases?: string[] 
 }
 
 // "40", "£40", "40.5", "1,250.99" -> pence. Anything else, or zero, -> null.
+// The biggest amount accepted: £1,000,000. Anything bigger is almost certainly a typo.
+export const MAX_AMOUNT_PENCE = 100_000_000;
+
 export function parseAmount(text: string): Pence | null {
   const cleaned = text.replace(/[£,\s]/g, '');
   if (!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(cleaned)) return null;
   const pence = Math.round(Number(cleaned) * 100);
-  return pence > 0 ? pence : null;
+  return pence > 0 && pence <= MAX_AMOUNT_PENCE ? pence : null;
 }
 
 // 40 -> "40p", 3.125 -> "3.13p", 250 -> "£2.50", -249 -> "−£2.49".

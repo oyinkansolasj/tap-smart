@@ -20,7 +20,26 @@ const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
 ].join('; ');
 
-// Added to the built page only: the development server injects inline scripts, which the policy would block.
+// Sent by the web host (Cloudflare Pages reads dist/_headers) with every file. These add what a page
+// can't set for itself:
+// - frame-ancestors / X-Frame-Options: no other site can show the app inside its own page (clickjacking).
+// - X-Content-Type-Options: the browser never guesses a file's type, so a data file can't run as a script.
+// - Referrer-Policy: opening a bank's terms link doesn't tell the bank which page you came from.
+// - Permissions-Policy: the app can't ask for the camera, microphone, location or payments.
+// - Cross-Origin-Opener-Policy: a page opened from the app can't reach back into it.
+// - Strict-Transport-Security: browsers only ever use the secure (https) address.
+const SECURITY_HEADERS: Record<string, string> = {
+  'Content-Security-Policy': `${CONTENT_SECURITY_POLICY}; frame-ancestors 'none'`,
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Strict-Transport-Security': 'max-age=31536000',
+};
+
+// The policy goes in the built page itself, and (with the other headers) in dist/_headers for the host.
+// Build only: the development server injects inline scripts, which the policy would block.
 function contentSecurityPolicy(): Plugin {
   return {
     name: 'content-security-policy',
@@ -28,6 +47,10 @@ function contentSecurityPolicy(): Plugin {
     transformIndexHtml: () => [
       { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CONTENT_SECURITY_POLICY }, injectTo: 'head-prepend' },
     ],
+    generateBundle() {
+      const lines = Object.entries(SECURITY_HEADERS).map(([name, value]) => `  ${name}: ${value}`);
+      this.emitFile({ type: 'asset', fileName: '_headers', source: ['/*', ...lines, ''].join('\n') });
+    },
   };
 }
 
