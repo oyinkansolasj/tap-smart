@@ -10,6 +10,8 @@ import { GoalScreen } from "./components/GoalScreen.tsx";
 import { ResultsScreen } from "./components/ResultsScreen.tsx";
 import { Shell } from "./components/Shell.tsx";
 import {
+  DEFAULT_PREFERENCES,
+  deleteAllData,
   forgetPlace,
   getPreferences,
   listCards,
@@ -149,6 +151,18 @@ export default function App() {
   };
   const cancelSetup = () => setScreen("finder");
 
+  // Wipes everything saved on the device and starts setup again from the first screen.
+  const deleteAll = async () => {
+    await deleteAllData();
+    const empty = { preferences: DEFAULT_PREFERENCES, userCards: [] };
+    setState({ status: "ready", saved: { ...saved, ...empty } });
+    setPurchases([]);
+    setPlaces({ own: [], recent: [] });
+    setRanking(null);
+    setDraft(draftFrom(empty));
+    setScreen("goal");
+  };
+
   const save = async () => {
     // Keep the user's own point values; only the goal comes from this screen.
     const preferences: UserPreferences = { ...saved.preferences, goal: goalFor(draft.goal) };
@@ -257,6 +271,7 @@ export default function App() {
         canCancel={hasSavedSetup}
         saving={saving}
         error={saveError}
+        onDeleteAll={hasSavedSetup ? deleteAll : undefined}
       />
     );
   } else if (screen === "results" && ranking) {

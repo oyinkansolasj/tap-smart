@@ -1,6 +1,6 @@
 // Setup step 2: "Which cards do you have?" Shows the user's cards and a search for adding more.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { earlierThanListed, hasIntroOffer, MONTH_NAMES, openedOnFor, YEARS_LISTED } from "../cardDates.ts";
 import { addToWallet, cardKind, isPlan, issuerFor, searchCards } from "../cardSearch.ts";
 import type { Card, IsoDate, Issuer } from "../engine/types.ts";
@@ -96,6 +96,58 @@ function CardDateField({
   );
 }
 
+// "Delete all my data", with a second step so it can't be tapped by accident.
+function DeleteAllData({ onDelete }: { onDelete: () => Promise<void> }) {
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const keepButton = useRef<HTMLButtonElement>(null);
+
+  // Move focus to the safe choice when the question appears.
+  useEffect(() => {
+    if (confirming) keepButton.current?.focus();
+  }, [confirming]);
+
+  const remove = async () => {
+    setDeleting(true);
+    setFailed(false);
+    try {
+      await onDelete();
+    } catch {
+      setFailed(true);
+      setDeleting(false);
+    }
+  };
+
+  if (!confirming) {
+    return (
+      <button type="button" className="text-button delete-data-button" onClick={() => setConfirming(true)}>
+        Delete all my data
+      </button>
+    );
+  }
+  return (
+    <div className="delete-confirm" role="group" aria-labelledby="delete-confirm-text">
+      <p id="delete-confirm-text">
+        Delete your cards, logged purchases and places from this device? This can't be undone.
+      </p>
+      {failed && (
+        <p className="wallet-error" role="alert">
+          Your data could not be deleted. Try again.
+        </p>
+      )}
+      <div className="delete-confirm-actions">
+        <button type="button" className="secondary-button" ref={keepButton} onClick={() => setConfirming(false)} disabled={deleting}>
+          Keep my data
+        </button>
+        <button type="button" className="danger-button" onClick={remove} disabled={deleting}>
+          {deleting ? "Deleting…" : "Delete everything"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function CardsScreen({
   cards,
   issuers,
@@ -110,6 +162,7 @@ export function CardsScreen({
   canCancel,
   saving,
   error,
+  onDeleteAll,
 }: {
   // Every card in the catalogue, and the banks they're from.
   cards: Card[];
@@ -128,6 +181,8 @@ export function CardsScreen({
   canCancel: boolean;
   saving: boolean;
   error: string | null;
+  // Deletes everything saved on the device. Only given once there's something saved.
+  onDeleteAll?: () => Promise<void>;
 }) {
   const [query, setQuery] = useState("");
   // Told to screen readers too, e.g. "Switched from Revolut Plus to Revolut Metal."
@@ -153,6 +208,9 @@ export function CardsScreen({
         <div className="eyebrow">Build your wallet</div>
         <h1>Which cards do you have?</h1>
         <p className="intro">Search for each card you pay with. You can update this later.</p>
+        <p className="privacy-note">
+          <Icon name="lock" size={13} /> Everything you enter stays on this device. Nothing is sent anywhere.
+        </p>
 
         <div className="wallet-panel">
           <h2 className="wallet-label" id="your-cards-label">
@@ -261,6 +319,12 @@ export function CardsScreen({
             {saving ? "Saving…" : "Save setup"} <Icon name="check" size={17} />
           </button>
         </div>
+
+        {onDeleteAll && (
+          <div className="your-data">
+            <DeleteAllData onDelete={onDeleteAll} />
+          </div>
+        )}
       </section>
     </Shell>
   );

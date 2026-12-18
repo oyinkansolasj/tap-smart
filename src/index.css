@@ -294,7 +294,57 @@ h1 {
 }
 
 .cards-screen .intro {
-  margin-bottom: 16px;
+  margin-bottom: 6px;
+}
+
+.privacy-note {
+  margin: 0 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #88948c;
+  font-size: 11px;
+}
+
+.your-data {
+  width: min(620px, 100%);
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.delete-data-button {
+  padding: 0;
+  color: #ff8a80;
+}
+
+.delete-confirm p {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+
+.delete-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.danger-button {
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1a0705;
+  background: #ff8a80;
+}
+
+.danger-button:disabled,
+.delete-confirm .secondary-button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 

@@ -6,7 +6,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App.tsx';
-import { addCard, db, getPreferences, listCards, listPlaces, rememberOwnPlace, rememberShop, savePreferences } from './db/db.ts';
+import { addCard, db, getPreferences, listCards, listPlaces, listPurchases, rememberOwnPlace, rememberShop, savePreferences } from './db/db.ts';
 import { realCatalogue } from './test/realCatalogue.ts';
 
 const serveCatalogue = (body: unknown = realCatalogue, status = 200) =>
@@ -285,5 +285,37 @@ describe('reward limits', () => {
     await user.click(screen.getByRole('button', { name: /Find best card/ }));
     await screen.findByRole('list', { name: 'Your cards, best first' });
     expect(screen.getByText(/You've already reached this card's reward limit for this month/)).toBeTruthy();
+  });
+});
+
+describe('deleting all data', () => {
+  it('wipes cards, purchases and places from the device and starts setup again', async () => {
+    await addCard({ cardId: 'chase-current-account' });
+    await rememberOwnPlace("Joe's Café", 'dining');
+    const user = userEvent.setup();
+    render(<App />);
+    await finderHeading();
+
+    // Log a purchase, so there's something of each kind saved.
+    await user.type(screen.getByRole('textbox', { name: 'Where are you paying?' }), 'Tesco');
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '40');
+    await user.click(screen.getByRole('button', { name: /Find best card/ }));
+    await screen.findByRole('heading', { name: 'Best card' });
+    await user.click(screen.getByRole('button', { name: 'Paid with this' }));
+    await screen.findByRole('button', { name: /Saved/ });
+    expect(await listPurchases()).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: /New payment/ }));
+    await finderHeading();
+    await user.click(screen.getByRole('button', { name: /Update card setup/ }));
+    await goalHeading();
+    await user.click(screen.getByRole('button', { name: /Next|Continue/ }));
+    await user.click(await screen.findByRole('button', { name: 'Delete all my data' }));
+    await user.click(screen.getByRole('button', { name: 'Delete everything' }));
+
+    await goalHeading();
+    expect(await listCards()).toEqual([]);
+    expect(await listPurchases()).toEqual([]);
+    expect(await listPlaces()).toEqual([]);
   });
 });

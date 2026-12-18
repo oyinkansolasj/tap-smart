@@ -13,9 +13,14 @@ const TODAY = '2026-12-15';
 const CASHBACK = 'American Express Platinum Cashback Everyday Credit Card';
 
 // The screen with its wallet and opening dates kept in state, as App does.
-type HarnessProps = { onSave?: () => void; onDates?: (d: Record<string, string>) => void; today?: string };
+type HarnessProps = {
+  onSave?: () => void;
+  onDates?: (d: Record<string, string>) => void;
+  today?: string;
+  onDeleteAll?: () => Promise<void>;
+};
 
-function Harness({ onSave = () => {}, onDates = () => {}, today = TODAY }: HarnessProps) {
+function Harness({ onSave = () => {}, onDates = () => {}, today = TODAY, onDeleteAll }: HarnessProps) {
   const [walletIds, setWalletIds] = useState<string[]>([]);
   const [openedOn, setOpenedOn] = useState<Record<string, string>>({});
   return (
@@ -39,6 +44,7 @@ function Harness({ onSave = () => {}, onDates = () => {}, today = TODAY }: Harne
       canCancel={false}
       saving={false}
       error={null}
+      onDeleteAll={onDeleteAll}
     />
   );
 }
@@ -201,5 +207,53 @@ describe('when did you get this card?', () => {
     await user.selectOptions(within(question).getByRole('combobox', { name: 'Year' }), 'Earlier');
     expect(within(question).queryByRole('combobox', { name: 'Month' })).toBeNull();
     expect(onDates).toHaveBeenLastCalledWith({ 'amex-platinum-cashback-everyday': '2020-01-01' });
+  });
+});
+
+describe('privacy', () => {
+  it('says that everything stays on the device', () => {
+    open();
+    expect(screen.getByText(/Everything you enter stays on this device\. Nothing is sent anywhere\./)).toBeTruthy();
+  });
+
+  it('has no delete button before anything is saved', () => {
+    open();
+    expect(screen.queryByRole('button', { name: 'Delete all my data' })).toBeNull();
+  });
+
+  it('asks before deleting, and keeping the data deletes nothing', async () => {
+    const onDeleteAll = vi.fn(async () => {});
+    const user = userEvent.setup();
+    render(<Harness onDeleteAll={onDeleteAll} />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete all my data' }));
+    expect(screen.getByText("Delete your cards, logged purchases and places from this device? This can't be undone.")).toBeTruthy();
+    // The safe choice gets the focus.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep my data' }));
+
+    await user.click(screen.getByRole('button', { name: 'Keep my data' }));
+    expect(onDeleteAll).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Delete all my data' })).toBeTruthy();
+  });
+
+  it('deletes once confirmed', async () => {
+    const onDeleteAll = vi.fn(async () => {});
+    const user = userEvent.setup();
+    render(<Harness onDeleteAll={onDeleteAll} />);
+    await user.click(screen.getByRole('button', { name: 'Delete all my data' }));
+    await user.click(screen.getByRole('button', { name: 'Delete everything' }));
+    expect(onDeleteAll).toHaveBeenCalledOnce();
+  });
+
+  it('says so if deleting fails, and lets you try again', async () => {
+    const onDeleteAll = vi.fn(async () => {
+      throw new Error('blocked');
+    });
+    const user = userEvent.setup();
+    render(<Harness onDeleteAll={onDeleteAll} />);
+    await user.click(screen.getByRole('button', { name: 'Delete all my data' }));
+    await user.click(screen.getByRole('button', { name: 'Delete everything' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Your data could not be deleted. Try again.');
+    expect(screen.getByRole('button', { name: 'Delete everything' })).toHaveProperty('disabled', false);
   });
 });
