@@ -226,6 +226,7 @@ export function CardsScreen({
                 id="card-search"
                 type="search"
                 autoComplete="off"
+                maxLength={60}
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);

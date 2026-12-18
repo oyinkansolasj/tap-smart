@@ -27,7 +27,8 @@ const period = z.enum(['cardmember_year', 'calendar_year', 'month']);
 const verification = z
   .strictObject({
     status: z.enum(['confirmed', 'third_party', 'unverified']),
-    sourceUrls: z.array(z.url()),
+    // Only secure web pages: shown as tappable "Terms" links, so no javascript: or other kinds of link.
+    sourceUrls: z.array(z.url({ protocol: /^https$/, error: 'must be an https:// web address' })),
     lastVerified: isoDate,
     notes: z.string().optional(),
   })

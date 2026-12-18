@@ -163,6 +163,20 @@ describe('the amount', () => {
     expect(findButton()).toHaveProperty('disabled', true);
   });
 
+  it('says when the amount is over £1,000,000', async () => {
+    const { user } = open();
+    await user.selectOptions(category(), 'other');
+    await user.type(amount(), '2000000');
+    expect(screen.getByText('Enter an amount up to £1,000,000')).toBeTruthy();
+    expect(findButton()).toHaveProperty('disabled', true);
+  });
+
+  it('limits how much can be typed', () => {
+    open();
+    expect(screen.getByRole('textbox', { name: 'Where are you paying?' }).getAttribute('maxlength')).toBe('60');
+    expect(amount().getAttribute('maxlength')).toBe('15');
+  });
+
   it('will not go on with no amount, or zero', async () => {
     const { user } = open();
     await user.type(where(), 'lidl');

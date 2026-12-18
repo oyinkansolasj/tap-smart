@@ -61,11 +61,12 @@ describe('parseAmount', () => {
     [' 12 ', 1200],
     ['0.1', 10],
     ['19.99', 1999],
+    ['1,000,000', 100_000_000],
   ])('%s -> %i pence', (text, pence) => {
     expect(parseAmount(text)).toBe(pence);
   });
 
-  it.each(['', '0', '0.00', 'abc', '12.345', '-5', '1e3', '£', '.'])('rejects %j', (text) => {
+  it.each(['', '0', '0.00', 'abc', '12.345', '-5', '1e3', '£', '.', '1000000.01', '99999999999999'])('rejects %j', (text) => {
     expect(parseAmount(text)).toBeNull();
   });
 });
