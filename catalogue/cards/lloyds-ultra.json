@@ -1,0 +1,66 @@
+{
+  "id": "lloyds-ultra",
+  "issuer": "lloyds",
+  "name": "Lloyds Ultra Credit Card",
+  "aliases": [
+    "Lloyds Bank",
+    "Ultra"
+  ],
+  "network": "visa",
+  "type": "credit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 12.9,
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "lloyds-ultra-everywhere",
+      "description": "0.25% cashback on all purchases",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0.25
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.lloydsbank.com/credit-cards/ultra.html"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    },
+    {
+      "id": "lloyds-ultra-first-year-1pc",
+      "description": "1% cashback on all purchases in the first year",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 1
+      },
+      "introWindow": {
+        "monthsFromCardOpen": 12
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.lloydsbank.com/credit-cards/ultra.html"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Cashback is paid once a year, in January."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.lloydsbank.com/credit-cards/ultra.html"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "No fee on purchases in a foreign currency, at home or abroad. Representative 12.9% APR (variable) on Lloyds' page; some reviews say 14.9%. Visa (Lloyds Banking Group credit cards have moved from Mastercard to Visa)."
+  }
+}

@@ -6,10 +6,12 @@ import {
   addCard,
   db,
   DEFAULT_PREFERENCES,
+  deleteAllData,
   getPreferences,
   listCards,
   logPurchase,
   listPlaces,
+  listPurchases,
   rememberOwnPlace,
   rememberShop,
   forgetPlace,
@@ -141,6 +143,31 @@ describe('purchases', () => {
     expect(Date.parse(row.loggedAt)).not.toBeNaN();
   });
 
+  it('returns the purchase as stored, and lists purchases oldest first', async () => {
+    const first = await logPurchase({ ...base, shopId: 'tesco' });
+    const second = await logPurchase({ ...base, amountPence: 1000 });
+    expect(first.id).toBeDefined();
+    expect(await listPurchases()).toEqual([first, second]);
+  });
+});
+
+describe('deleting all data', () => {
+  it('deletes cards, preferences, purchases and places, and the app starts empty', async () => {
+    await addCard({ cardId: 'natwest-reward-credit', openedOn: '2026-01-01' });
+    await savePreferences({ goal: { kind: 'max_value' }, pencePerUnitOverrides: { avios: 1.5 } });
+    await logPurchase({
+      date: '2026-11-18', amountPence: 4000, category: 'supermarket', foreignCurrency: false, cardId: 'natwest-reward-credit',
+      ruleId: null, currencyId: 'natwest-rewards', rewardUnits: 0, valuePence: 0,
+    });
+    await rememberOwnPlace("Joe's Café", 'dining');
+
+    await deleteAllData();
+
+    expect(await listCards()).toEqual([]);
+    expect(await getPreferences()).toEqual(DEFAULT_PREFERENCES);
+    expect(await listPurchases()).toEqual([]);
+    expect(await listPlaces()).toEqual([]);
+  });
 });
 
 describe('places', () => {

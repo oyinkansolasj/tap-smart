@@ -1,0 +1,48 @@
+{
+  "id": "nationwide-member-credit-card",
+  "issuer": "nationwide",
+  "name": "Nationwide Member Credit Card",
+  "aliases": [
+    "Nationwide"
+  ],
+  "network": "visa",
+  "type": "credit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 24.9,
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "nationwide-member-everywhere",
+      "description": "No reward on card spending",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.nationwide.co.uk/credit-cards/member-credit-card",
+          "https://www.nationwide.co.uk/credit-cards/credit-card-rates-and-details",
+          "https://www.nationwide.co.uk/guides/understanding-the-basics/sending-money-abroad"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.nationwide.co.uk/credit-cards/member-credit-card",
+      "https://www.nationwide.co.uk/credit-cards/credit-card-rates-and-details",
+      "https://www.nationwide.co.uk/guides/understanding-the-basics/sending-money-abroad"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "No non-sterling transaction fee on purchases. No rewards. Representative 24.9% APR (variable). Needs a Nationwide current account, savings account or mortgage."
+  }
+}

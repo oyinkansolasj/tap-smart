@@ -1,0 +1,43 @@
+{
+  "id": "halifax-current-account",
+  "issuer": "halifax",
+  "name": "Halifax Current Account (debit card)",
+  "aliases": [
+    "Halifax"
+  ],
+  "network": "visa",
+  "type": "debit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "foreignTransactionFeePercent": 2.99,
+  "rules": [
+    {
+      "id": "halifax-current-everywhere",
+      "description": "No reward on card spending",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+              "https://www.halifax.co.uk/travel/help-guidance/using-debit-credit-cards-abroad.html"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.halifax.co.uk/travel/help-guidance/using-debit-credit-cards-abroad.html"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "2.99% on debit card payments in a foreign currency, plus a possible 50p per purchase that the app can't include. Halifax is being folded into Lloyds; existing cards are being replaced like-for-like."
+  }
+}

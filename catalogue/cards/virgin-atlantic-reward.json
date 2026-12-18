@@ -1,0 +1,75 @@
+{
+  "id": "virgin-atlantic-reward",
+  "issuer": "virgin-money",
+  "name": "Virgin Atlantic Reward Credit Card",
+  "aliases": [
+    "Virgin",
+    "Virgin Atlantic"
+  ],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "virgin-points",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 26.9,
+  "foreignTransactionFeePercent": 2.99,
+  "rules": [
+    {
+      "id": "virgin-atlantic-reward-everywhere",
+      "description": "0.75 Virgin Points per £1",
+      "match": {},
+      "earn": {
+        "type": "per_pound",
+        "units": 0.75,
+        "perPounds": 1,
+        "rounding": "exact"
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://uk.virginmoney.com/cards/products/vaa-cards/",
+          "https://www.clearscore.com/learn/credit-cards/virgin-atlantic-reward-credit-cards"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    },
+    {
+      "id": "virgin-atlantic-reward-virgin-direct",
+      "description": "1.5 Virgin Points per £1 booked directly with Virgin Atlantic or Virgin Holidays",
+      "match": {
+        "shopIds": [
+          "virgin-atlantic",
+          "virgin-holidays"
+        ]
+      },
+      "earn": {
+        "type": "per_pound",
+        "units": 1.5,
+        "perPounds": 1,
+        "rounding": "exact"
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://uk.virginmoney.com/cards/products/vaa-cards/",
+          "https://www.clearscore.com/learn/credit-cards/virgin-atlantic-reward-credit-cards"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Only bookings made directly with Virgin, online or by phone. A Virgin flight booked through Expedia or another agent earns the normal rate."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://uk.virginmoney.com/cards/products/vaa-cards/",
+      "https://www.clearscore.com/learn/credit-cards/virgin-atlantic-reward-credit-cards"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "Fee abroad 2.99%, but not on euros, Swedish kronor or Romanian lei in the UK or EEA; the app can't tell the currency, so it always uses 2.99%. Representative 26.9% APR (variable). Companion or upgrade voucher at £20,000 a year isn't included."
+  }
+}

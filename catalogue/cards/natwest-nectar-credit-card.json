@@ -1,0 +1,104 @@
+{
+  "id": "natwest-nectar-credit-card",
+  "issuer": "natwest",
+  "name": "NatWest Nectar Credit Card (was Sainsbury's Bank)",
+  "aliases": [
+    "Nat West",
+    "Sainsbury's Bank",
+    "Sainsburys Bank",
+    "Nectar"
+  ],
+  "network": "visa",
+  "type": "credit",
+  "currencyId": "nectar",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 26.9,
+  "foreignTransactionFeePercent": 2.75,
+  "rules": [
+    {
+      "id": "natwest-nectar-everywhere",
+      "description": "1 extra Nectar point for every £5 spent elsewhere",
+      "match": {},
+      "earn": {
+        "type": "per_pound",
+        "units": 1,
+        "perPounds": 5,
+        "rounding": "exact"
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.natwest.com/credit-cards/natwest-nectar-credit-card.html",
+          "https://www.natwest.com/credit-cards/natwest-nectar-credit-card/summary-box.html",
+          "https://www.natwest.com/support-centre/sainsburysbank-transfer-scheme/credit-cards.html"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    },
+    {
+      "id": "natwest-nectar-abroad",
+      "description": "No Nectar points on spending in a foreign currency",
+      "match": {
+        "foreignCurrency": true
+      },
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 5,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.natwest.com/credit-cards/natwest-nectar-credit-card.html",
+          "https://www.natwest.com/credit-cards/natwest-nectar-credit-card/summary-box.html",
+          "https://www.natwest.com/support-centre/sainsburysbank-transfer-scheme/credit-cards.html"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    },
+    {
+      "id": "natwest-nectar-sainsburys",
+      "description": "1 extra Nectar point for every £2 spent at Sainsbury's, Argos, Habitat and Tu, on top of your normal Nectar points",
+      "match": {
+        "shopIds": [
+          "sainsburys",
+          "argos",
+          "habitat",
+          "tu"
+        ],
+        "foreignCurrency": false
+      },
+      "earn": {
+        "type": "per_pound",
+        "units": 1,
+        "perPounds": 2,
+        "rounding": "exact"
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.natwest.com/credit-cards/natwest-nectar-credit-card.html",
+          "https://www.natwest.com/credit-cards/natwest-nectar-credit-card/summary-box.html",
+          "https://www.natwest.com/support-centre/sainsburysbank-transfer-scheme/credit-cards.html"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Only the points the card adds are counted; the normal Nectar points come from scanning your Nectar card. Tu bought in a Sainsbury's store goes through the Sainsbury's till, so it counts as Sainsbury's. Sainsbury's fuel is left at the elsewhere rate, as it isn't confirmed."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.natwest.com/credit-cards/natwest-nectar-credit-card.html",
+      "https://www.natwest.com/credit-cards/natwest-nectar-credit-card/summary-box.html",
+      "https://www.natwest.com/support-centre/sainsburysbank-transfer-scheme/credit-cards.html"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "Sainsbury's Bank cards moved to NatWest in 2025 with the same card numbers; not open to new customers. Non-sterling transaction fee 2.75%. The summary box points to Visa rates, so new cards are Visa, but older cards moved over from Sainsbury's Bank may still be Mastercard: check the logo. Representative 26.9% APR (variable)."
+  }
+}

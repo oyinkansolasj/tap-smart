@@ -50,7 +50,7 @@ export function FinderScreen({
   ownPlaces,
   recent,
   onForget,
-  onSetup,
+  onOpenWallet,
   onFind,
 }: {
   shops: Shop[];
@@ -60,7 +60,7 @@ export function FinderScreen({
   recent: RecentPlace[];
   // Forgets one of the user's own places.
   onForget: (key: string) => void;
-  onSetup: () => void;
+  onOpenWallet: () => void;
   onFind: (request: PurchaseRequest) => void;
 }) {
   const [merchant, setMerchant] = useState("");
@@ -280,8 +280,8 @@ export function FinderScreen({
             Find best card <Icon name="arrow" size={18} />
           </button>
         </form>
-        <button type="button" className="setup-link" onClick={onSetup}>
-          <Icon name="card" size={16} /> Update card setup
+        <button type="button" className="setup-link" onClick={onOpenWallet}>
+          <Icon name="card" size={16} /> My wallet
         </button>
       </section>
     </Shell>

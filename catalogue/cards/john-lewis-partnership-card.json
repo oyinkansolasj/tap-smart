@@ -1,0 +1,79 @@
+{
+  "id": "john-lewis-partnership-card",
+  "issuer": "john-lewis",
+  "name": "John Lewis Partnership Credit Card",
+  "aliases": [
+    "John Lewis",
+    "Waitrose",
+    "Partnership Card"
+  ],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "john-lewis-points",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 29.9,
+  "foreignTransactionFeePercent": 2.95,
+  "rules": [
+    {
+      "id": "john-lewis-partnership-everywhere",
+      "description": "1 point for every £10 spent elsewhere",
+      "match": {},
+      "earn": {
+        "type": "per_pound",
+        "units": 1,
+        "perPounds": 10,
+        "rounding": "exact"
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.johnlewismoney.com/partnership-card",
+          "https://www.which.co.uk/news/article/john-lewis-credit-card-change-what-you-need-to-know-aue907t1HwKn"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Cut from 1 point per £4 in August 2025. Spending abroad earns this rate."
+      }
+    },
+    {
+      "id": "john-lewis-partnership-jlw",
+      "description": "5 points for every £4 spent at John Lewis and Waitrose",
+      "match": {
+        "shopIds": [
+          "john-lewis",
+          "waitrose"
+        ],
+        "foreignCurrency": false
+      },
+      "earn": {
+        "type": "per_pound",
+        "units": 5,
+        "perPounds": 4,
+        "rounding": "exact"
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.johnlewismoney.com/partnership-card",
+          "https://www.which.co.uk/news/article/john-lewis-credit-card-change-what-you-need-to-know-aue907t1HwKn"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Double points for new cardholders' first 60 days and triple points at John Lewis every August aren't included."
+      }
+    }
+  ],
+  "verification": {
+    "status": "third_party",
+    "sourceUrls": [
+      "https://www.johnlewismoney.com/partnership-card",
+      "https://www.which.co.uk/news/article/john-lewis-credit-card-change-what-you-need-to-know-aue907t1HwKn",
+      "https://depositscout.com/banks/john-lewis/credit-cards/partnership-credit-card"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "Issued by NewDay. Non-sterling transaction fee 2.95%. Representative 29.9% APR (variable) on John Lewis' page from October 2025; older pages say 28.9%. Points become vouchers: 500 points = £5."
+  }
+}

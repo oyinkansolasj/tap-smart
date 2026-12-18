@@ -1,0 +1,50 @@
+{
+  "id": "monzo-current-account",
+  "issuer": "monzo",
+  "name": "Monzo Current Account (debit card)",
+  "aliases": [
+    "Extra",
+    "Perks",
+    "Max"
+  ],
+  "network": "mastercard",
+  "type": "debit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0,
+    "feeNotes": "Free. Paid plans (Extra £3, Perks £9, Max from £19 a month) add perks and insurance, not rewards on card spending."
+  },
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "monzo-debit-everywhere",
+      "description": "No reward on everyday card spending (only Monzo cashback offers you pick in the app, 2-10% at some brands)",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://monzo.com/features/travel",
+          "https://monzo.com/legal/fee-information",
+          "https://monzo.com/"
+        ],
+        "lastVerified": "2026-12-15"
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://monzo.com/features/travel",
+      "https://monzo.com/legal/fee-information",
+      "https://monzo.com/"
+    ],
+    "lastVerified": "2026-12-15",
+    "notes": "No fee on card payments in a foreign currency (fee information v1.11, 18 August 2026). Mastercard debit card (Monzo help: \"Is my card a credit card?\"). Partner cashback offers are personal, so they aren't included."
+  }
+}

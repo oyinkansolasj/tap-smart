@@ -77,6 +77,9 @@ export type CapPeriod = 'transaction' | 'month' | 'cardmember_year' | 'calendar_
 export interface RewardCap {
   maxUnits: number;
   period: CapPeriod;
+  // Set when one limit covers rules on several cards (e.g. Chase's £20 a month across its debit and
+  // credit cards). Rules with the same sharedId count towards the same limit.
+  sharedId?: string;
 }
 
 // Which purchases a rule applies to. All provided fields must match (AND). Omitted = any.
@@ -104,6 +107,8 @@ export interface RewardRule {
   validFrom?: IsoDate;
   validUntil?: IsoDate;
   priority: number;
+  // Shown with the result whenever this rule earns, e.g. when the bank may not count every shop in the category.
+  warning?: string;
   verification: Verification;
 }
 
@@ -115,7 +120,8 @@ export interface MinimumSpendRequirement {
 
 // Cards
 
-export type CardIssuer = 'natwest' | 'revolut' | 'amex';
+// A bank's id, e.g. "natwest". The banks are listed in catalogue/issuers.json.
+export type CardIssuer = string;
 export type CardNetwork = 'visa' | 'mastercard' | 'amex';
 export type CardType = 'credit' | 'debit';
 
@@ -141,6 +147,18 @@ export interface Card {
   minimumSpend?: MinimumSpendRequirement;
   foreignTransactionFeePercent: number;
   verification: Verification;
+}
+
+// A bank or card company, and how it looks on screen.
+export interface Issuer {
+  id: CardIssuer;
+  name: string;
+  // Shown on the small card picture when the full name is too long, e.g. "Amex".
+  shortName?: string;
+  // Card picture colour, e.g. "#286a79".
+  colour: string;
+  // Colour of the letter badge on "Your cards", if different from the card colour.
+  markColour?: string;
 }
 
 // Shops
@@ -187,6 +205,7 @@ export interface UserCard {
   cardId: string;
   openedOn?: IsoDate;
   spendThisPeriodPence?: Pence;
+  // Reward already earned towards each capped rule or shop offer, by its id (or by the cap's sharedId).
   rewardEarnedByRuleUnits?: Record<string, number>;
 }
 
@@ -198,6 +217,7 @@ export interface Catalogue {
   // Short code made from the rules, currencies and shops. It changes whenever any of them change
   // (and only then), so two phones showing the same code are using exactly the same rules.
   version: string;
+  issuers: Issuer[];
   currencies: RewardCurrency[];
   cards: Card[];
   shops: Shop[];
@@ -235,6 +255,8 @@ export interface RankedCard {
   valuePence: number;
   // Shop offers that were applied.
   offerIds: string[];
+  // Reward units earned by each rule and shop offer (by id), so caps can be tracked across purchases.
+  unitsByRule: Record<string, number>;
   // True if a cap cut the reward short.
   capped: boolean;
   acceptance: Acceptance;

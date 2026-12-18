@@ -1,13 +1,42 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// The browser only lets the app load code, styles, fonts and images from its own site, and only talk
+// to its own site (to download catalog.json). Your cards and purchases have nowhere else to go, even
+// if a future change or a package tried to send them. Inline scripts are blocked too.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+// Added to the built page only: the development server injects inline scripts, which the policy would block.
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'content-security-policy',
+    apply: 'build',
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CONTENT_SECURITY_POLICY }, injectTo: 'head-prepend' },
+    ],
+  };
+}
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     tailwindcss(),
     react(),
+    contentSecurityPolicy(),
     // Makes the app installable ("Add to Home Screen") and lets it open without a connection.
     VitePWA({
       // A new version is picked up the next time the app is opened, with no "update" prompt.

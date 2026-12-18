@@ -1,0 +1,59 @@
+{
+  "id": "monzo-aura",
+  "issuer": "monzo",
+  "name": "Monzo Aura (credit card)",
+  "aliases": ["Aura"],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 1500,
+    "feeNotes": "£15 a month (£180 a year), 3-month minimum term. From cashback alone it pays for itself at about £1,500 a month at supermarkets, or £3,000 elsewhere. Below that, the perks are what pay for it."
+  },
+  "representativeAprPercent": 64.2,
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "monzo-aura-everywhere",
+      "description": "0.5% cashback on everything else, uncapped",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0.5
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": ["https://monzo.com/credit-cards/aura"],
+        "lastVerified": "2026-12-18",
+        "notes": "No cashback on money transfers, the monthly fee, or purchases moved across from a Monzo current account. If you pay by debit card and move it to Aura afterwards, you earn nothing."
+      }
+    },
+    {
+      "id": "monzo-aura-supermarkets-1pc",
+      "description": "1% cashback at the top UK supermarkets, uncapped",
+      "match": {
+        "categories": ["supermarket"],
+        "foreignCurrency": false
+      },
+      "earn": {
+        "type": "percent",
+        "percent": 1
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": ["https://monzo.com/credit-cards/aura"],
+        "lastVerified": "2026-12-18",
+        "notes": "Monzo says \"1% on groceries at all the top UK supermarkets\" but publishes no list or category definition, so mapping it to our supermarket category is our reading, not Monzo's. Reviewers say it follows the supermarket merchant code, so small corner shops may earn only 0.5%. Supermarket petrol is left at 0.5%: forecourts usually carry a fuel code, and nothing from Monzo says fuel counts. Treated as UK only."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": ["https://monzo.com/credit-cards/aura"],
+    "lastVerified": "2026-12-18",
+    "notes": "Cashback is invested automatically in the stock market for you; the app counts it as cash. Mastercard exchange rate and \"No fees overseas\". Representative APR 64.2% (variable), which includes the £15 monthly fee; purchase rate 29% (variable). Monzo is rolling Aura out gradually, so not everyone can apply yet. An optional Flex add-on has its own monthly fee and isn't included."
+  }
+}

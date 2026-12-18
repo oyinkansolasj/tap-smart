@@ -1,0 +1,83 @@
+{
+  "id": "chase-credit-card",
+  "issuer": "chase",
+  "name": "Chase Credit Card",
+  "aliases": [
+    "Chase UK",
+    "JPMorgan"
+  ],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "chase-cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 24.9,
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "chase-credit-everywhere",
+      "description": "No cashback on this kind of purchase",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.chase.co.uk/gb/en/cashback/",
+          "https://www.chase.co.uk/gb/en/support/where-can-i-earn-cashback/",
+          "https://www.chase.co.uk/gb/en/product/chase-credit-card/"
+        ],
+        "lastVerified": "2026-12-15"
+      }
+    },
+    {
+      "id": "chase-credit-everyday-2pc",
+      "description": "2% cashback on groceries, eating out, everyday transport and fuel in the UK, up to £20 a month. Only in months with 15+ card payments or Direct Debits and £1,000+ in Chase savers.",
+      "match": {
+        "categories": [
+          "supermarket",
+          "dining",
+          "public_transport",
+          "fuel",
+          "supermarket_petrol"
+        ],
+        "foreignCurrency": false
+      },
+      "earn": {
+        "type": "percent",
+        "percent": 2
+      },
+      "cap": {
+        "maxUnits": 20,
+        "period": "month",
+        "sharedId": "chase-everyday-cashback"
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.chase.co.uk/gb/en/cashback/",
+          "https://www.chase.co.uk/gb/en/support/where-can-i-earn-cashback/",
+          "https://www.chase.co.uk/gb/en/product/chase-credit-card/"
+        ],
+        "lastVerified": "2026-12-15",
+        "notes": "Excludes taxis, alcohol merchants, supermarket concessions, home EV charging, and payments through Curve or Klarna. Public EV charging also counts but has no category here. The £20 limit is shared by Chase debit and credit cards. The app can't check the 15-payment or £1,000 savings conditions."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.chase.co.uk/gb/en/product/chase-credit-card/",
+      "https://www.chase.co.uk/gb/en/cashback/",
+      "https://www.chase.co.uk/gb/en/support/where-can-i-earn-cashback/"
+    ],
+    "lastVerified": "2026-12-15",
+    "notes": "No annual fee, no foreign exchange fees, representative 24.9% APR (variable). 0% on purchases for up to 3 months. Needs a Chase current account. Mastercard (Chase has confirmed it has always used Mastercard)."
+  }
+}

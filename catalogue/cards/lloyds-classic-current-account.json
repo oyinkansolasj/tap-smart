@@ -1,0 +1,48 @@
+{
+  "id": "lloyds-classic-current-account",
+  "issuer": "lloyds",
+  "name": "Lloyds Classic Account (debit card)",
+  "aliases": [
+    "Lloyds Bank",
+    "Classic"
+  ],
+  "network": "visa",
+  "type": "debit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "foreignTransactionFeePercent": 2.99,
+  "rules": [
+    {
+      "id": "lloyds-classic-everywhere",
+      "description": "No reward on card spending",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.lloydsbank.com/current-accounts.html",
+          "https://www.lloydsbank.com/travel/debit-card-abroad.asp",
+          "https://www.which.co.uk/money/banking/bank-accounts/best-debit-cards-to-use-abroad-aAXDc0x3A22B"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.lloydsbank.com/current-accounts.html",
+      "https://www.lloydsbank.com/travel/debit-card-abroad.asp",
+      "https://www.which.co.uk/money/banking/bank-accounts/best-debit-cards-to-use-abroad-aAXDc0x3A22B"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "2.99% on debit card payments in a foreign currency, plus a possible 50p per purchase that the app can't include, so small purchases abroad cost a little more than shown. Everyday Offers are personal, so they aren't included."
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "santander-edge-credit-card",
+  "issuer": "santander",
+  "name": "Santander Edge Credit Card",
+  "aliases": [
+    "Edge"
+  ],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 400,
+    "feeNotes": "£4 a month (£3 for cards opened before 24 July 2025)."
+  },
+  "representativeAprPercent": 37.8,
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "santander-edge-credit-everywhere",
+      "description": "1% cashback on purchases, up to £10 a month",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 1
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.santander.co.uk/personal/credit-cards/santander-edge-credit-card",
+          "https://www.which.co.uk/news/article/santander-edge-credit-card-changes-cashback-reduced-and-fees-increased-ap1GU9g8kuTO"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Cards opened before 24 July 2025 have a £15 monthly cap instead; the app uses the £10 cap."
+      },
+      "cap": {
+        "maxUnits": 10,
+        "period": "month"
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.santander.co.uk/personal/credit-cards/santander-edge-credit-card",
+      "https://www.which.co.uk/news/article/santander-edge-credit-card-changes-cashback-reduced-and-fees-increased-ap1GU9g8kuTO"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "No foreign exchange fees. Still open to new applicants. Representative 37.8% APR (variable) per Which?, which includes the monthly fee."
+  }
+}

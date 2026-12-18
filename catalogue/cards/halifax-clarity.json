@@ -1,0 +1,48 @@
+{
+  "id": "halifax-clarity",
+  "issuer": "halifax",
+  "name": "Halifax Clarity Credit Card",
+  "aliases": [
+    "Halifax",
+    "Clarity",
+    "Lloyds Clarity"
+  ],
+  "network": "visa",
+  "type": "credit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 23.9,
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "halifax-clarity-everywhere",
+      "description": "No reward on card spending",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://halifax.co.uk/creditcards/travel",
+          "https://www.halifax.co.uk/travel/help-guidance/using-debit-credit-cards-abroad.html"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://halifax.co.uk/creditcards/travel",
+      "https://www.halifax.co.uk/travel/help-guidance/using-debit-credit-cards-abroad.html"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "No fee on purchases in a foreign currency. No rewards. Representative 23.9% APR (variable). Now issued on Visa after Lloyds Banking Group moved its credit cards from Mastercard. Halifax isn't taking new credit card applications; Clarity cards are being replaced by Lloyds Clarity."
+  }
+}

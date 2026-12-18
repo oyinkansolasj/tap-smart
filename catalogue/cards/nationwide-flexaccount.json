@@ -1,0 +1,46 @@
+{
+  "id": "nationwide-flexaccount",
+  "issuer": "nationwide",
+  "name": "Nationwide FlexAccount (debit card)",
+  "aliases": [
+    "Nationwide",
+    "FlexAccount"
+  ],
+  "network": "visa",
+  "type": "debit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "foreignTransactionFeePercent": 2.99,
+  "rules": [
+    {
+      "id": "nationwide-flexaccount-everywhere",
+      "description": "No reward on card spending",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.nationwide.co.uk/products/current-accounts/flexaccount/features-and-benefits",
+          "https://www.nationwide.co.uk/guides/understanding-the-basics/sending-money-abroad"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.nationwide.co.uk/products/current-accounts/flexaccount/features-and-benefits",
+      "https://www.nationwide.co.uk/guides/understanding-the-basics/sending-money-abroad"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "2.99% on debit card purchases in a foreign currency. FlexOne, FlexStudent and FlexGraduate have no fee, so they aren't this card. Nationwide cards are Visa."
+  }
+}

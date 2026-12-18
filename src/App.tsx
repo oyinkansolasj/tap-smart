@@ -1,5 +1,6 @@
 // Loads the card catalogue and the user's saved setup, then shows the screens:
-// no cards saved yet -> setup (goal, then cards); otherwise -> "Which card?" -> "Best card".
+// no cards saved yet -> setup (goal, then add cards); otherwise -> "Which card?" -> "Best card".
+// "My wallet" (the user's cards, goal and data) is only opened from "Which card?" when the user needs it.
 
 import { useEffect, useState } from "react";
 import { CatalogueContext } from "./catalogueContext.ts";
@@ -9,12 +10,17 @@ import { FinderScreen, type OwnPlace, type PurchaseRequest, type RecentPlace } f
 import { GoalScreen } from "./components/GoalScreen.tsx";
 import { ResultsScreen } from "./components/ResultsScreen.tsx";
 import { Shell } from "./components/Shell.tsx";
+import { WalletScreen } from "./components/WalletScreen.tsx";
 import {
+  DEFAULT_PREFERENCES,
+  deleteAllData,
   forgetPlace,
   getPreferences,
   listCards,
   listPlaces,
+  listPurchases,
   logPurchase,
+  type LoggedPurchase,
   rememberOwnPlace,
   rememberShop,
   saveSetup,
@@ -24,12 +30,14 @@ import { rank } from "./engine/rank.ts";
 import type { Catalogue, IsoDate, RankedCard, UserCard, UserPreferences } from "./engine/types.ts";
 import { choiceFor, goalFor, type GoalChoice } from "./goals.ts";
 import { todayLocal } from "./till.ts";
+import { withUsage } from "./usage.ts";
 
-type Screen = "goal" | "cards" | "finder" | "results";
+type Screen = "goal" | "cards" | "wallet" | "finder" | "results";
 
 // What's saved on the device. userCards only holds cards that are in the catalogue.
 type Saved = { catalogue: Catalogue; userCards: UserCard[]; preferences: UserPreferences };
-// The setup being edited. It only replaces the saved setup when "Save setup" works.
+// The setup being edited. It only replaces the saved setup when saving works ("Done" the first time,
+// "Save changes" on My wallet).
 // openedOn: when the user got each card, by card id (only asked for cards with an intro offer).
 type Draft = { goal: GoalChoice; walletIds: string[]; openedOn: Record<string, IsoDate> };
 // One purchase and its ranked cards. Ranked once, when "Find best card" is pressed.
@@ -78,19 +86,24 @@ export default function App() {
   const [draft, setDraft] = useState<Draft>({ goal: "cash", walletIds: [], openedOn: {} });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // The goal before "Change" on My wallet, so Cancel on the goal screen can put it back.
+  const [goalBeforeChange, setGoalBeforeChange] = useState<GoalChoice>("cash");
   const [ranking, setRanking] = useState<Ranking | null>(null);
   // Places the user has looked up, and the ones they typed themselves.
   const [places, setPlaces] = useState<Places>({ own: [], recent: [] });
+  // Purchases logged with "Paid with this", used to track each card's reward limits.
+  const [purchases, setPurchases] = useState<LoggedPurchase[]>([]);
 
   useEffect(() => {
     document.title = "Which card?";
     let cancelled = false;
-    Promise.all([fetchCatalogue(), listCards(), getPreferences(), listPlaces()])
-      .then(([catalogue, cards, preferences, savedPlaces]) => {
+    Promise.all([fetchCatalogue(), listCards(), getPreferences(), listPlaces(), listPurchases()])
+      .then(([catalogue, cards, preferences, savedPlaces, savedPurchases]) => {
         if (cancelled) return;
         const userCards = inCatalogue(catalogue, cards);
         setState({ status: "ready", saved: { catalogue, userCards, preferences } });
         setPlaces(placesFor(catalogue, savedPlaces));
+        setPurchases(savedPurchases);
         setDraft(draftFrom({ preferences, userCards }));
         setScreen(userCards.length > 0 ? "finder" : "goal");
       })
@@ -136,12 +149,24 @@ export default function App() {
   const { catalogue } = saved;
   const hasSavedSetup = saved.userCards.length > 0;
 
-  const openSetup = () => {
+  // Once there's a saved setup, the goal and card screens are reached from My wallet and go back to it.
+  const openWallet = () => {
     setDraft(draftFrom(saved));
     setSaveError(null);
+    setScreen("wallet");
+  };
+
+  // Wipes everything saved on the device and starts setup again from the first screen.
+  const deleteAll = async () => {
+    await deleteAllData();
+    const empty = { preferences: DEFAULT_PREFERENCES, userCards: [] };
+    setState({ status: "ready", saved: { ...saved, ...empty } });
+    setPurchases([]);
+    setPlaces({ own: [], recent: [] });
+    setRanking(null);
+    setDraft(draftFrom(empty));
     setScreen("goal");
   };
-  const cancelSetup = () => setScreen("finder");
 
   const save = async () => {
     // Keep the user's own point values; only the goal comes from this screen.
@@ -177,7 +202,7 @@ export default function App() {
         foreignCurrency: request.foreign,
         date,
       },
-      userCards: saved.userCards,
+      userCards: withUsage(catalogue, saved.userCards, purchases, date),
       preferences: saved.preferences,
     });
     setRanking({ request, date, results });
@@ -204,7 +229,7 @@ export default function App() {
   };
 
   const paidWith = async ({ request, date }: Ranking, result: RankedCard) => {
-    await logPurchase({
+    const logged = await logPurchase({
       date,
       amountPence: request.amountPence,
       ...(request.shopId && { shopId: request.shopId }),
@@ -217,7 +242,16 @@ export default function App() {
       rewardUnits: result.rewardUnits,
       valuePence: result.valuePence,
     });
+    setPurchases((all) => [...all, logged]);
   };
+
+  const setOpenedOn = (cardId: string, date: IsoDate | undefined) =>
+    setDraft((current) => {
+      const openedOn = { ...current.openedOn };
+      if (date) openedOn[cardId] = date;
+      else delete openedOn[cardId];
+      return { ...current, openedOn };
+    });
 
   let page;
   if (screen === "goal") {
@@ -225,30 +259,54 @@ export default function App() {
       <GoalScreen
         selected={draft.goal}
         onSelect={(goal) => setDraft({ ...draft, goal })}
-        onNext={() => setScreen("cards")}
-        onCancel={cancelSetup}
-        canCancel={hasSavedSetup}
+        step={hasSavedSetup ? undefined : 1}
+        onNext={() => setScreen(hasSavedSetup ? "wallet" : "cards")}
+        onCancel={
+          hasSavedSetup
+            ? () => {
+                setDraft((current) => ({ ...current, goal: goalBeforeChange }));
+                setScreen("wallet");
+              }
+            : undefined
+        }
       />
     );
   } else if (screen === "cards") {
     page = (
       <CardsScreen
         cards={catalogue.cards}
+        issuers={catalogue.issuers}
         walletIds={draft.walletIds}
         onChange={(walletIds) => setDraft({ ...draft, walletIds })}
         openedOn={draft.openedOn}
-        onOpenedOnChange={(cardId, date) => {
-          const openedOn = { ...draft.openedOn };
-          if (date) openedOn[cardId] = date;
-          else delete openedOn[cardId];
-          setDraft({ ...draft, openedOn });
-        }}
-        onBack={() => setScreen("goal")}
-        onCancel={cancelSetup}
-        onSave={save}
-        canCancel={hasSavedSetup}
+        onOpenedOnChange={setOpenedOn}
+        step={hasSavedSetup ? undefined : 2}
+        onBack={hasSavedSetup ? undefined : () => setScreen("goal")}
+        onDone={hasSavedSetup ? () => setScreen("wallet") : save}
         saving={saving}
         error={saveError}
+      />
+    );
+  } else if (screen === "wallet") {
+    page = (
+      <WalletScreen
+        cards={catalogue.cards}
+        issuers={catalogue.issuers}
+        walletIds={draft.walletIds}
+        onChange={(walletIds) => setDraft({ ...draft, walletIds })}
+        openedOn={draft.openedOn}
+        onOpenedOnChange={setOpenedOn}
+        goal={draft.goal}
+        onChangeGoal={() => {
+          setGoalBeforeChange(draft.goal);
+          setScreen("goal");
+        }}
+        onAddCard={() => setScreen("cards")}
+        onCancel={() => setScreen("finder")}
+        onSave={save}
+        saving={saving}
+        error={saveError}
+        onDeleteAll={deleteAll}
       />
     );
   } else if (screen === "results" && ranking) {
@@ -269,7 +327,7 @@ export default function App() {
         ownPlaces={places.own}
         recent={places.recent}
         onForget={forget}
-        onSetup={openSetup}
+        onOpenWallet={openWallet}
         onFind={find}
       />
     );

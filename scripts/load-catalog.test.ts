@@ -100,3 +100,40 @@ describe('circular conversions in the catalogue', () => {
     });
   });
 });
+
+describe('banks', () => {
+  let dir: string | undefined;
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+    dir = undefined;
+  });
+
+  it('rejects a card whose bank is not in issuers.json', async () => {
+    dir = mkdtempSync(path.join(tmpdir(), 'catalogue-'));
+    cpSync(path.join(ROOT, 'catalogue'), path.join(dir, 'catalogue'), { recursive: true });
+    const file = path.join(dir, 'catalogue', 'cards', 'natwest-reward-credit.json');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('"issuer": "natwest"', '"issuer": "nat-west-typo"'));
+
+    const result = await loadCatalogue(dir);
+    expect(result.catalogue).toBeUndefined();
+    expect(result.errors).toContain('card "natwest-reward-credit": issuer "nat-west-typo" is not in issuers.json');
+  });
+
+  it('rejects a shared limit that is not the same on every card', async () => {
+    dir = mkdtempSync(path.join(tmpdir(), 'catalogue-'));
+    cpSync(path.join(ROOT, 'catalogue'), path.join(dir, 'catalogue'), { recursive: true });
+    const file = path.join(dir, 'catalogue', 'cards', 'chase-credit-card.json');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('"maxUnits": 20,', '"maxUnits": 25,'));
+
+    const result = await loadCatalogue(dir);
+    expect(result.catalogue).toBeUndefined();
+    expect(result.errors).toContain(
+      'rule "chase-debit-everyday-2pc": shared limit "chase-everyday-cashback" differs from rule "chase-credit-everyday-2pc" (amount, period and currency must match)',
+    );
+  });
+
+  it('includes the banks in the built catalogue', async () => {
+    const { catalogue } = await loadCatalogue();
+    expect(catalogue!.issuers.map((i) => i.id)).toEqual(['amex', 'barclaycard', 'chase', 'halifax', 'hsbc', 'john-lewis', 'lloyds', 'monzo', 'ms-bank', 'nationwide', 'natwest', 'revolut', 'santander', 'starling', 'tesco-bank', 'virgin-money']);
+  });
+});

@@ -1,0 +1,105 @@
+{
+  "id": "ms-rewards-credit-card",
+  "issuer": "ms-bank",
+  "name": "M&S Rewards Credit Card",
+  "aliases": [
+    "M&S",
+    "Marks and Spencer",
+    "Sparks"
+  ],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "ms-rewards-points",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 23.9,
+  "foreignTransactionFeePercent": 2.99,
+  "rules": [
+    {
+      "id": "ms-rewards-everywhere",
+      "description": "1 point for every £5 spent outside M&S",
+      "match": {},
+      "earn": {
+        "type": "per_pound",
+        "units": 1,
+        "perPounds": 5,
+        "rounding": "exact"
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.marksandspencer.com/c/money/credit-card/rewards",
+          "https://bank.marksandspencer.com/credit-card/rewards-credit-card"
+        ],
+        "lastVerified": "2026-12-18"
+      }
+    },
+    {
+      "id": "ms-rewards-ms",
+      "description": "1 point per £1 at M&S",
+      "match": {
+        "shopIds": [
+          "marks-and-spencer-food",
+          "marks-and-spencer"
+        ]
+      },
+      "earn": {
+        "type": "per_pound",
+        "units": 1,
+        "perPounds": 1,
+        "rounding": "exact"
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.marksandspencer.com/c/money/credit-card/rewards",
+          "https://bank.marksandspencer.com/credit-card/rewards-credit-card"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "M&S Club Rewards' extra 2 points per £1 is a separate scheme, so it isn't included."
+      }
+    },
+    {
+      "id": "ms-rewards-first-6-months",
+      "description": "5 points per £1 at M&S for the first 6 months",
+      "match": {
+        "shopIds": [
+          "marks-and-spencer-food",
+          "marks-and-spencer"
+        ]
+      },
+      "earn": {
+        "type": "per_pound",
+        "units": 5,
+        "perPounds": 1,
+        "rounding": "exact"
+      },
+      "introWindow": {
+        "monthsFromCardOpen": 6
+      },
+      "priority": 20,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.marksandspencer.com/c/money/credit-card/rewards",
+          "https://bank.marksandspencer.com/credit-card/rewards-credit-card"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "Not for anyone who has held an M&S credit card in the last 12 months. M&S can withdraw it with 14 days' notice."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.marksandspencer.com/c/money/credit-card/rewards",
+      "https://bank.marksandspencer.com/credit-card/rewards-credit-card"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "Non-sterling transaction fee 2.99% (summary box). Representative 23.9% APR (variable); 24.9% is for the Purchase Plus and Transfer Plus cards. 100 points = £1 in M&S vouchers, sent every three months."
+  }
+}

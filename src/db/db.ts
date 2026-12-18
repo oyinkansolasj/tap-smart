@@ -130,8 +130,16 @@ export async function savePreferences(preferences: UserPreferences): Promise<voi
 
 // Purchases
 
-export async function logPurchase(purchase: Omit<LoggedPurchase, 'id' | 'loggedAt'>): Promise<void> {
-  await db.purchases.add({ ...purchase, loggedAt: new Date().toISOString() });
+// Saves a purchase and returns it as stored.
+export async function logPurchase(purchase: Omit<LoggedPurchase, 'id' | 'loggedAt'>): Promise<LoggedPurchase> {
+  const logged: LoggedPurchase = { ...purchase, loggedAt: new Date().toISOString() };
+  const id = await db.purchases.add(logged);
+  return { ...logged, id };
+}
+
+// Every logged purchase, oldest first.
+export async function listPurchases(): Promise<LoggedPurchase[]> {
+  return db.purchases.orderBy('id').toArray();
 }
 
 // Places
@@ -164,6 +172,16 @@ export async function forgetPlace(key: string): Promise<void> {
 }
 
 // Setup screen
+
+// Everything
+
+// Deletes everything the app has saved on this device: cards, goal and point values, logged purchases
+// and places. Either all of it is deleted or none.
+export async function deleteAllData(): Promise<void> {
+  await db.transaction('rw', [db.cards, db.preferences, db.purchases, db.places], async () => {
+    await Promise.all([db.cards.clear(), db.preferences.clear(), db.purchases.clear(), db.places.clear()]);
+  });
+}
 
 // A card on the setup screen: which card, and when the user got it (if they said).
 export interface SetupCard {

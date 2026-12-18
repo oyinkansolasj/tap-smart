@@ -1,0 +1,36 @@
+{
+  "id": "starling-current-account",
+  "issuer": "starling",
+  "name": "Starling Current Account (debit card)",
+  "network": "mastercard",
+  "type": "debit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "starling-debit-everywhere",
+      "description": "No reward on everyday card spending",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": ["https://www.starlingbank.com/travel/"],
+        "lastVerified": "2026-12-15"
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": ["https://www.starlingbank.com/travel/"],
+    "lastVerified": "2026-12-15",
+    "notes": "\"No transaction fees from us\" abroad, Mastercard exchange rate (page data correct as of 14 December 2026). \"If they take Mastercard, they take Starling.\" No monthly fees. No rewards on card spending."
+  }
+}

@@ -1,15 +1,14 @@
 // "Best card": the user's cards ranked for one purchase, with what each earns and why,
-// and "Paid with this" to save the purchase on the device.
+// and "Paid with this" to save the purchase on the device. The best card shows everything; on the
+// others, why and the terms are folded away under "Details", so the list stays easy to read.
 
 import { useState, type CSSProperties } from "react";
 import { hasIntroOffer, introEndMonth } from "../cardDates.ts";
+import { issuerFor } from "../cardSearch.ts";
 import type { Card, Catalogue, RankedCard, UserCard } from "../engine/types.ts";
 import { formatMoney, formatReward } from "../till.ts";
 import type { PurchaseRequest } from "./FinderScreen.tsx";
 import { Icon, Shell } from "./Shell.tsx";
-
-// Card picture colours from the Figma design. A bank without one gets a neutral colour.
-const CARD_COLOURS: Record<string, string> = { amex: "#286a79", natwest: "#564088", revolut: "#202328" };
 
 // The top card is only "Best value" when it beats every other card the shop takes, even at 0p: abroad,
 // a card with no fee that earns nothing still beats cards whose fee costs more than they earn.
@@ -35,7 +34,7 @@ function introNote(result: RankedCard, card: Card, userCard: UserCard | undefine
   const rule = result.ruleId ? card.rules.find((r) => r.id === result.ruleId) : undefined;
   if (rule?.introWindow && userCard?.openedOn) return `Intro offer ends in ${introEndMonth(rule, userCard.openedOn)}.`;
   if (hasIntroOffer(card) && !userCard?.openedOn) {
-    return 'This card has an intro offer. To include it, add when you got the card in "Update card setup".';
+    return 'This card has an intro offer. To include it, add when you got the card in "My wallet".';
   }
   return null;
 }
@@ -108,7 +107,25 @@ export function ResultsScreen({
             const declined = result.acceptance === "no";
             const winner = index === 0 && best;
             const urls = termsUrls(result, card);
+            const issuer = issuerFor(catalogue.issuers, card.issuer);
             const intro = introNote(result, card, userCards.find((c) => c.cardId === card.id));
+            const details = (
+              <>
+                <p>
+                  <b>Why:</b> {reasonText(result, card)}
+                </p>
+                {intro && <p className="intro-note">{intro}</p>}
+                {urls.length > 0 && (
+                  <div className="terms-links">
+                    {urls.map((url, n) => (
+                      <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="terms-link">
+                        {urls.length > 1 ? `Terms ${n + 1}` : "Terms"}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </>
+            );
             return (
               <li
                 className={`result-card${winner ? " winner" : ""}${declined ? " declined" : ""}`}
@@ -126,18 +143,14 @@ export function ResultsScreen({
                 <div
                   className="mini-card"
                   aria-hidden="true"
-                  style={{ "--card-color": CARD_COLOURS[card.issuer] ?? "#3a4540" } as CSSProperties}
+                  style={{ "--card-color": issuer.colour } as CSSProperties}
                 >
-                  <span>{card.issuer.toUpperCase()}</span>
+                  <span>{(issuer.shortName ?? issuer.name).toUpperCase()}</span>
                   <b>{(card.plan ?? card.type).toUpperCase()}</b>
                   {card.plan && <i>{card.type.toUpperCase()}</i>}
                 </div>
                 <div className="result-info">
                   <h2>{card.name}</h2>
-                  <p>
-                    <b>Why:</b> {reasonText(result, card)}
-                  </p>
-                  {intro && <p className="intro-note">{intro}</p>}
                   {result.warnings.length > 0 && (
                     <ul className="result-warnings" aria-label="Warnings">
                       {result.warnings.map((warning) => (
@@ -152,11 +165,14 @@ export function ResultsScreen({
                         : "No foreign fee"}
                     </span>
                   )}
-                  {urls.map((url, n) => (
-                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="terms-link">
-                      {urls.length > 1 ? `Terms ${n + 1}` : "Terms"}
-                    </a>
-                  ))}
+                  {index === 0 ? (
+                    details
+                  ) : (
+                    <details className="result-details">
+                      <summary>Details</summary>
+                      {details}
+                    </details>
+                  )}
                 </div>
                 <div className="reward">
                   <small>Reward value</small>

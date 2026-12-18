@@ -1,0 +1,46 @@
+{
+  "id": "santander-edge-current-account",
+  "issuer": "santander",
+  "name": "Santander Edge (debit card)",
+  "aliases": [
+    "Edge",
+    "Edge Up"
+  ],
+  "network": "mastercard",
+  "type": "debit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 300,
+    "feeNotes": "£3 a month (Edge). Edge Up has a higher fee."
+  },
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "santander-edge-current-everywhere",
+      "description": "No reward on card spending",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://santander.co.uk/landing/current-accounts/santander-edge-current-account"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "The 1% on supermarket and travel debit card spending ended on 9 September 2025. Cashback on household bills is paid by Direct Debit, not card, so it isn't included."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://santander.co.uk/landing/current-accounts/santander-edge-current-account"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "Fee-free debit card spending abroad. Santander debit cards are Mastercard."
+  }
+}

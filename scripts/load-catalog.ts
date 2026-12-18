@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { CATEGORIES } from '../src/engine/types.ts';
-import type { Card, Catalogue, RewardCurrency, RewardRule, Shop, ShopOffer } from '../src/engine/types.ts';
+import type { Card, Catalogue, Issuer, RewardCurrency, RewardRule, Shop, ShopOffer } from '../src/engine/types.ts';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -49,6 +49,7 @@ const earn = z.discriminatedUnion('type', [
 const cap = z.strictObject({
   maxUnits: z.number().positive(),
   period: z.enum(['transaction', 'month', 'cardmember_year', 'calendar_year', 'offer_lifetime']),
+  sharedId: id.optional(),
 });
 
 const rule = z
@@ -69,6 +70,7 @@ const rule = z
     validFrom: isoDate.optional(),
     validUntil: isoDate.optional(),
     priority: z.int().min(0),
+    warning: z.string().min(1).optional(),
     verification,
   })
   .superRefine((r, ctx) => {
@@ -97,10 +99,20 @@ const rule = z
     }
   }) satisfies z.ZodType<RewardRule>;
 
+const colour = z.string().regex(/^#[0-9a-f]{6}$/, 'must be a colour like "#286a79"');
+
+const issuer = z.strictObject({
+  id,
+  name: z.string().min(1),
+  shortName: z.string().min(1).optional(),
+  colour,
+  markColour: colour.optional(),
+}) satisfies z.ZodType<Issuer>;
+
 const card = z
   .strictObject({
     id,
-    issuer: z.enum(['natwest', 'revolut', 'amex']),
+    issuer: id,
     name: z.string().min(1),
     aliases: z.array(z.string().min(1)).optional(),
     plan: z.string().min(1).optional(),
@@ -212,6 +224,7 @@ export async function loadCatalogue(root: string = ROOT): Promise<LoadResult> {
     return result.data;
   }
 
+  const issuers = (await load(path.join(CATALOGUE_DIR, 'issuers.json'), z.array(issuer))) ?? [];
   const currencies = (await load(path.join(CATALOGUE_DIR, 'currencies.json'), z.array(currency))) ?? [];
   const shops = (await load(path.join(CATALOGUE_DIR, 'shops.json'), z.array(shop))) ?? [];
 
@@ -236,12 +249,14 @@ export async function loadCatalogue(root: string = ROOT): Promise<LoadResult> {
     }
   }
 
+  checkUnique('issuer', issuers.map((i) => i.id));
   checkUnique('currency', currencies.map((c) => c.id));
   checkUnique('card', cards.map((c) => c.id));
   checkUnique('shop', shops.map((s) => s.id));
   checkUnique('rule', cards.flatMap((c) => c.rules.map((r) => r.id)));
   checkUnique('offer', shops.flatMap((s) => (s.offers ?? []).map((o) => o.id)));
 
+  const issuerIds = new Set(issuers.map((i) => i.id));
   const currencyIds = new Set(currencies.map((c) => c.id));
   const cardIds = new Set(cards.map((c) => c.id));
   const shopIds = new Set(shops.map((s) => s.id));
@@ -258,10 +273,25 @@ export async function loadCatalogue(root: string = ROOT): Promise<LoadResult> {
     if (c.type === 'credit' && c.representativeAprPercent === undefined) {
       warnings.push(`card "${c.id}": credit card has no representativeAprPercent`);
     }
+    if (!issuerIds.has(c.issuer)) errors.push(`card "${c.id}": issuer "${c.issuer}" is not in issuers.json`);
     if (!currencyIds.has(c.currencyId)) errors.push(`card "${c.id}": currency "${c.currencyId}" does not exist`);
     for (const r of c.rules) {
       for (const s of r.match.shopIds ?? []) {
         if (!shopIds.has(s)) errors.push(`card "${c.id}" rule "${r.id}": shop "${s}" does not exist`);
+      }
+    }
+  }
+
+  // A shared limit must be the same limit everywhere it's used: same amount, period and currency.
+  const sharedCaps = new Map<string, { where: string; maxUnits: number; period: string; currencyId: string }>();
+  for (const c of cards) {
+    for (const r of c.rules) {
+      if (!r.cap?.sharedId) continue;
+      const here = { where: `rule "${r.id}"`, maxUnits: r.cap.maxUnits, period: r.cap.period, currencyId: c.currencyId };
+      const first = sharedCaps.get(r.cap.sharedId);
+      if (!first) sharedCaps.set(r.cap.sharedId, here);
+      else if (first.maxUnits !== here.maxUnits || first.period !== here.period || first.currencyId !== here.currencyId) {
+        errors.push(`${here.where}: shared limit "${r.cap.sharedId}" differs from ${first.where} (amount, period and currency must match)`);
       }
     }
   }
@@ -304,6 +334,7 @@ export async function loadCatalogue(root: string = ROOT): Promise<LoadResult> {
 
   const byId = <T extends { id: string }>(a: T, b: T) => a.id.localeCompare(b.id);
   const content = {
+    issuers: [...issuers].sort(byId),
     currencies: [...currencies].sort(byId),
     cards: [...cards].sort(byId),
     shops: [...shops].sort(byId),
@@ -314,7 +345,7 @@ export async function loadCatalogue(root: string = ROOT): Promise<LoadResult> {
 
 // First 8 hex characters of a SHA-256 of the content. The build date is left out on purpose,
 // so rebuilding unchanged rules on another day gives the same version.
-export function catalogueVersion(content: Pick<Catalogue, 'currencies' | 'cards' | 'shops'>): string {
+export function catalogueVersion(content: Pick<Catalogue, 'issuers' | 'currencies' | 'cards' | 'shops'>): string {
   return createHash('sha256').update(JSON.stringify(content)).digest('hex').slice(0, 8);
 }
 

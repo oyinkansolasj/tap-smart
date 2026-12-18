@@ -295,5 +295,117 @@
       "mastercard": "yes",
       "amex": "yes"
     }
+  },
+  {
+    "id": "marks-and-spencer-food",
+    "name": "M&S Food",
+    "aliases": [
+      "marks and spencer food",
+      "marks & spencer food",
+      "m&s simply food",
+      "m and s food"
+    ],
+    "category": "supermarket",
+    "mcc": 5411,
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "yes"
+    }
+  },
+  {
+    "id": "marks-and-spencer",
+    "name": "M&S",
+    "aliases": [
+      "marks and spencer",
+      "marks & spencer",
+      "m and s",
+      "m&s clothing",
+      "m&s home"
+    ],
+    "category": "other",
+    "mcc": 5311,
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "yes"
+    }
+  },
+  {
+    "id": "john-lewis",
+    "name": "John Lewis",
+    "aliases": [
+      "john lewis & partners",
+      "john lewis and partners"
+    ],
+    "category": "other",
+    "mcc": 5311,
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "yes"
+    }
+  },
+  {
+    "id": "argos",
+    "name": "Argos",
+    "aliases": [
+      "argos sainsburys"
+    ],
+    "category": "other",
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
+  },
+  {
+    "id": "habitat",
+    "name": "Habitat",
+    "aliases": [],
+    "category": "other",
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
+  },
+  {
+    "id": "tu",
+    "name": "Tu Clothing",
+    "aliases": [
+      "tu",
+      "tu online"
+    ],
+    "category": "online_shopping",
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
+  },
+  {
+    "id": "virgin-atlantic",
+    "name": "Virgin Atlantic",
+    "aliases": [
+      "virgin flights"
+    ],
+    "category": "flights",
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
+  },
+  {
+    "id": "virgin-holidays",
+    "name": "Virgin Holidays",
+    "aliases": [],
+    "category": "travel_other",
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
   }
 ]

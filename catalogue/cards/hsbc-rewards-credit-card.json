@@ -1,0 +1,48 @@
+{
+  "id": "hsbc-rewards-credit-card",
+  "issuer": "hsbc",
+  "name": "HSBC Rewards Credit Card",
+  "aliases": [
+    "HSBC UK",
+    "Rewards"
+  ],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 26.9,
+  "foreignTransactionFeePercent": 2.99,
+  "rules": [
+    {
+      "id": "hsbc-rewards-everywhere",
+      "description": "1 reward point for every £5 spent (about 0.2%)",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0.2
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.hsbc.co.uk/credit-cards/products/rewards/",
+          "https://www.hsbc.co.uk/international/using-your-card-abroad-fees-and-charges-explained/"
+        ],
+        "lastVerified": "2026-12-18",
+        "notes": "HSBC values points at 1p each and they're spent through Mastercard Pay with Rewards, so the app counts them as 0.2% cash."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.hsbc.co.uk/credit-cards/products/rewards/",
+      "https://www.hsbc.co.uk/international/using-your-card-abroad-fees-and-charges-explained/"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "Non-sterling transaction fee 2.99% (HSBC's fees abroad page). No annual fee. Representative 26.9% APR (variable). The 1.5 points per £1 rate belongs to the Premier card, not this one."
+  }
+}
