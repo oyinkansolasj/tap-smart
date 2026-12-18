@@ -77,6 +77,9 @@ export type CapPeriod = 'transaction' | 'month' | 'cardmember_year' | 'calendar_
 export interface RewardCap {
   maxUnits: number;
   period: CapPeriod;
+  // Set when one limit covers rules on several cards (e.g. Chase's £20 a month across its debit and
+  // credit cards). Rules with the same sharedId count towards the same limit.
+  sharedId?: string;
 }
 
 // Which purchases a rule applies to. All provided fields must match (AND). Omitted = any.
@@ -202,6 +205,7 @@ export interface UserCard {
   cardId: string;
   openedOn?: IsoDate;
   spendThisPeriodPence?: Pence;
+  // Reward already earned towards each capped rule or shop offer, by its id (or by the cap's sharedId).
   rewardEarnedByRuleUnits?: Record<string, number>;
 }
 
@@ -251,6 +255,8 @@ export interface RankedCard {
   valuePence: number;
   // Shop offers that were applied.
   offerIds: string[];
+  // Reward units earned by each rule and shop offer (by id), so caps can be tracked across purchases.
+  unitsByRule: Record<string, number>;
   // True if a cap cut the reward short.
   capped: boolean;
   acceptance: Acceptance;

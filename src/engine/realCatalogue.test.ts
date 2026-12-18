@@ -171,6 +171,17 @@ describe('Batch 3 shop cards', () => {
     expect(value('virgin-atlantic-reward-plus', { amountPence: 10000, category: 'other' })).toBe(150);
   });
 
+  it('Virgin cards earn double when booking directly with Virgin Atlantic or Virgin Holidays', () => {
+    expect(value('virgin-atlantic-reward', { amountPence: 10000, shopId: 'virgin-atlantic' })).toBe(150);
+    expect(value('virgin-atlantic-reward-plus', { amountPence: 10000, shopId: 'virgin-holidays' })).toBe(300);
+  });
+
+  it('NatWest Nectar earns its Sainsbury’s rate at Argos, Habitat and Tu too', () => {
+    for (const shopId of ['argos', 'habitat', 'tu']) {
+      expect(value('natwest-nectar-credit-card', { amountPence: 10000, shopId })).toBe(25);
+    }
+  });
+
   it('M&S Food counts as a supermarket for other cards, but M&S clothing does not', () => {
     expect(value('monzo-aura', { amountPence: 10000, shopId: 'marks-and-spencer-food' })).toBe(100);
     expect(value('monzo-aura', { amountPence: 10000, shopId: 'marks-and-spencer' })).toBe(50);

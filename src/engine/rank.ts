@@ -8,6 +8,7 @@ For each card:
 Annual/monthly fees are not included: they're paid whatever the user buys, so they don't change which card is best for a single purchase. **/
 
 import type {
+  CapPeriod,
   Card,
   Catalogue,
   Category,
@@ -76,14 +77,21 @@ function rankCard(catalogue: Catalogue, ctx: PurchaseContext, userCard: UserCard
     .sort((a, b) => b.priority - a.priority || specificity(b.match) - specificity(a.match));
 
   let units = 0;
+  const unitsByRule: Record<string, number> = {};
   let spendLeft = ctx.amountPence;
   let ruleId: string | undefined;
   let capped = false;
+  // The period of a better rule whose limit was already used up before this purchase, if any.
+  let usedUpPeriod: CapPeriod | undefined;
 
   for (const rule of candidates) {
     if (spendLeft <= 0) break;
     const capLeft = capRemaining(rule.cap, rule.id, userCard);
-    if (capLeft <= 0) continue; // this rule's cap is used up; try the next one
+    if (capLeft <= 0) {
+      // This rule's cap is used up; try the next one.
+      usedUpPeriod ??= rule.cap?.period;
+      continue;
+    }
 
     const spentSoFar = ctx.amountPence - spendLeft;
     const earned = ruleUnits(rule, spendLeft, (userCard.spendThisPeriodPence ?? 0) + spentSoFar, currency);
@@ -92,10 +100,12 @@ function rankCard(catalogue: Catalogue, ctx: PurchaseContext, userCard: UserCard
 
     if (earned <= capLeft) {
       units += earned;
+      unitsByRule[rule.id] = (unitsByRule[rule.id] ?? 0) + earned;
       spendLeft = 0;
     } else {
       // Cap reached part-way: take what's left of the cap, pass the uncovered spend on.
       units += capLeft;
+      unitsByRule[rule.id] = (unitsByRule[rule.id] ?? 0) + capLeft;
       spendLeft -= spendLeft * (capLeft / earned);
       capped = true;
     }
@@ -111,6 +121,8 @@ function rankCard(catalogue: Catalogue, ctx: PurchaseContext, userCard: UserCard
     } else {
       warnings.push('No reward rule on this card matches this purchase, so it earns nothing.');
     }
+  } else if (usedUpPeriod) {
+    warnings.push(`You've already reached this card's reward limit for ${PERIOD_TEXT[usedUpPeriod]} (counting purchases logged with "Paid with this"), so this purchase earns less.`);
   }
 
   // 3: shop offers for this card.
@@ -125,6 +137,7 @@ function rankCard(catalogue: Catalogue, ctx: PurchaseContext, userCard: UserCard
       capped = true;
     }
     units = offer.stacksWithBaseRule ? units + offerUnits : offerUnits;
+    unitsByRule[offer.id] = offerUnits;
     offerIds.push(offer.id);
   }
 
@@ -159,11 +172,20 @@ function rankCard(catalogue: Catalogue, ctx: PurchaseContext, userCard: UserCard
     feePence: round(feePence),
     valuePence,
     offerIds,
+    unitsByRule,
     capped,
     acceptance,
     warnings,
   };
 }
+
+const PERIOD_TEXT: Record<CapPeriod, string> = {
+  transaction: 'this purchase',
+  month: 'this month',
+  calendar_year: 'this year',
+  cardmember_year: 'this card year',
+  offer_lifetime: 'this offer',
+};
 
 // Rule matching
 
@@ -230,8 +252,9 @@ function tieredUnits(tiers: SpendTier[], spendPence: Pence, periodSpendBefore: P
 }
 
 // How many units can still be earned under a cap (Infinity if there's no cap). 
-function capRemaining(cap: RewardRule['cap'], key: string, userCard: UserCard): number {
+function capRemaining(cap: RewardRule['cap'], id: string, userCard: UserCard): number {
   if (!cap) return Infinity;
+  const key = cap.sharedId ?? id;
   const used = cap.period === 'transaction' ? 0 : (userCard.rewardEarnedByRuleUnits?.[key] ?? 0);
   const left = cap.maxUnits - used;
   // Anything below a billionth of a unit is float noise (200 - 199.9999999999), not money left.

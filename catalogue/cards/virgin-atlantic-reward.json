@@ -33,8 +33,33 @@
           "https://uk.virginmoney.com/cards/products/vaa-cards/",
           "https://www.clearscore.com/learn/credit-cards/virgin-atlantic-reward-credit-cards"
         ],
+        "lastVerified": "2026-12-18"
+      }
+    },
+    {
+      "id": "virgin-atlantic-reward-virgin-direct",
+      "description": "1.5 Virgin Points per £1 booked directly with Virgin Atlantic or Virgin Holidays",
+      "match": {
+        "shopIds": [
+          "virgin-atlantic",
+          "virgin-holidays"
+        ]
+      },
+      "earn": {
+        "type": "per_pound",
+        "units": 1.5,
+        "perPounds": 1,
+        "rounding": "exact"
+      },
+      "priority": 10,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://uk.virginmoney.com/cards/products/vaa-cards/",
+          "https://www.clearscore.com/learn/credit-cards/virgin-atlantic-reward-credit-cards"
+        ],
         "lastVerified": "2026-12-18",
-        "notes": "1.5 per £1 direct with Virgin Atlantic or Virgin Holidays, which aren't shops in the app yet."
+        "notes": "Only bookings made directly with Virgin, online or by phone. A Virgin flight booked through Expedia or another agent earns the normal rate."
       }
     }
   ],

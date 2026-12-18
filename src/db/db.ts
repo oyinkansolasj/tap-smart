@@ -130,8 +130,16 @@ export async function savePreferences(preferences: UserPreferences): Promise<voi
 
 // Purchases
 
-export async function logPurchase(purchase: Omit<LoggedPurchase, 'id' | 'loggedAt'>): Promise<void> {
-  await db.purchases.add({ ...purchase, loggedAt: new Date().toISOString() });
+// Saves a purchase and returns it as stored.
+export async function logPurchase(purchase: Omit<LoggedPurchase, 'id' | 'loggedAt'>): Promise<LoggedPurchase> {
+  const logged: LoggedPurchase = { ...purchase, loggedAt: new Date().toISOString() };
+  const id = await db.purchases.add(logged);
+  return { ...logged, id };
+}
+
+// Every logged purchase, oldest first.
+export async function listPurchases(): Promise<LoggedPurchase[]> {
+  return db.purchases.orderBy('id').toArray();
 }
 
 // Places

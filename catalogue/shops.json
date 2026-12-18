@@ -310,7 +310,7 @@
     "acceptance": {
       "visa": "yes",
       "mastercard": "yes",
-      "amex": "unknown"
+      "amex": "yes"
     }
   },
   {
@@ -328,7 +328,7 @@
     "acceptance": {
       "visa": "yes",
       "mastercard": "yes",
-      "amex": "unknown"
+      "amex": "yes"
     }
   },
   {
@@ -340,6 +340,68 @@
     ],
     "category": "other",
     "mcc": 5311,
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "yes"
+    }
+  },
+  {
+    "id": "argos",
+    "name": "Argos",
+    "aliases": [
+      "argos sainsburys"
+    ],
+    "category": "other",
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
+  },
+  {
+    "id": "habitat",
+    "name": "Habitat",
+    "aliases": [],
+    "category": "other",
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
+  },
+  {
+    "id": "tu",
+    "name": "Tu Clothing",
+    "aliases": [
+      "tu",
+      "tu online"
+    ],
+    "category": "online_shopping",
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
+  },
+  {
+    "id": "virgin-atlantic",
+    "name": "Virgin Atlantic",
+    "aliases": [
+      "virgin flights"
+    ],
+    "category": "flights",
+    "acceptance": {
+      "visa": "yes",
+      "mastercard": "yes",
+      "amex": "unknown"
+    }
+  },
+  {
+    "id": "virgin-holidays",
+    "name": "Virgin Holidays",
+    "aliases": [],
+    "category": "travel_other",
     "acceptance": {
       "visa": "yes",
       "mastercard": "yes",

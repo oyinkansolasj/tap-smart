@@ -262,3 +262,28 @@ describe('remembering places', () => {
     await vi.waitFor(async () => expect(await listPlaces()).toEqual([]));
   });
 });
+
+describe('reward limits', () => {
+  it('counts a purchase logged with "Paid with this" towards the card’s monthly limit', async () => {
+    await addCard({ cardId: 'chase-current-account' });
+    const user = userEvent.setup();
+    render(<App />);
+    await finderHeading();
+
+    // £1,000 at Tesco earns Chase's full £20 for the month.
+    await user.type(screen.getByRole('textbox', { name: 'Where are you paying?' }), 'Tesco');
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '1000');
+    await user.click(screen.getByRole('button', { name: /Find best card/ }));
+    await screen.findByRole('heading', { name: 'Best card' });
+    await user.click(screen.getByRole('button', { name: 'Paid with this' }));
+    await screen.findByRole('button', { name: /Saved/ });
+    await user.click(screen.getByRole('button', { name: /New payment/ }));
+    await finderHeading();
+
+    await user.type(screen.getByRole('textbox', { name: 'Where are you paying?' }), 'Tesco');
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '40');
+    await user.click(screen.getByRole('button', { name: /Find best card/ }));
+    await screen.findByRole('list', { name: 'Your cards, best first' });
+    expect(screen.getByText(/You've already reached this card's reward limit for this month/)).toBeTruthy();
+  });
+});

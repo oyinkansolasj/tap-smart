@@ -62,10 +62,13 @@
     },
     {
       "id": "natwest-nectar-sainsburys",
-      "description": "1 extra Nectar point for every £2 spent at Sainsbury's, on top of your normal Nectar points",
+      "description": "1 extra Nectar point for every £2 spent at Sainsbury's, Argos, Habitat and Tu, on top of your normal Nectar points",
       "match": {
         "shopIds": [
-          "sainsburys"
+          "sainsburys",
+          "argos",
+          "habitat",
+          "tu"
         ],
         "foreignCurrency": false
       },
@@ -84,7 +87,7 @@
           "https://www.natwest.com/support-centre/sainsburysbank-transfer-scheme/credit-cards.html"
         ],
         "lastVerified": "2026-12-18",
-        "notes": "Only the points the card adds are counted; the normal Nectar points come from scanning your Nectar card. Argos, Habitat and Tu also earn this rate but aren't shops in the app yet. Sainsbury's fuel is left at the elsewhere rate, as it isn't confirmed."
+        "notes": "Only the points the card adds are counted; the normal Nectar points come from scanning your Nectar card. Tu bought in a Sainsbury's store goes through the Sainsbury's till, so it counts as Sainsbury's. Sainsbury's fuel is left at the elsewhere rate, as it isn't confirmed."
       }
     }
   ],

@@ -49,6 +49,7 @@ const earn = z.discriminatedUnion('type', [
 const cap = z.strictObject({
   maxUnits: z.number().positive(),
   period: z.enum(['transaction', 'month', 'cardmember_year', 'calendar_year', 'offer_lifetime']),
+  sharedId: id.optional(),
 });
 
 const rule = z
@@ -277,6 +278,20 @@ export async function loadCatalogue(root: string = ROOT): Promise<LoadResult> {
     for (const r of c.rules) {
       for (const s of r.match.shopIds ?? []) {
         if (!shopIds.has(s)) errors.push(`card "${c.id}" rule "${r.id}": shop "${s}" does not exist`);
+      }
+    }
+  }
+
+  // A shared limit must be the same limit everywhere it's used: same amount, period and currency.
+  const sharedCaps = new Map<string, { where: string; maxUnits: number; period: string; currencyId: string }>();
+  for (const c of cards) {
+    for (const r of c.rules) {
+      if (!r.cap?.sharedId) continue;
+      const here = { where: `rule "${r.id}"`, maxUnits: r.cap.maxUnits, period: r.cap.period, currencyId: c.currencyId };
+      const first = sharedCaps.get(r.cap.sharedId);
+      if (!first) sharedCaps.set(r.cap.sharedId, here);
+      else if (first.maxUnits !== here.maxUnits || first.period !== here.period || first.currencyId !== here.currencyId) {
+        errors.push(`${here.where}: shared limit "${r.cap.sharedId}" differs from ${first.where} (amount, period and currency must match)`);
       }
     }
   }

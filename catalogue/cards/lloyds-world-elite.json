@@ -49,13 +49,14 @@
     }
   ],
   "verification": {
-    "status": "third_party",
+    "status": "confirmed",
     "sourceUrls": [
       "https://www.lloydsbank.com/credit-cards/mastercard-world-elite.html",
+      "https://www.lloydsbank.com/credit-cards/mastercard-world-elite",
       "https://www.headforpoints.com/2024/06/15/review-lloyds-bank-world-elite-mastercard-credit-card",
       "https://depositscout.com/banks/lloyds/credit-cards/world-elite-mastercard"
     ],
     "lastVerified": "2026-12-18",
-    "notes": "No foreign transaction fee per Head for Points (2024) and DepositScout (August 2026); the 2023 launch terms said 2.95%. Not yet checked against Lloyds' summary box. Representative 55% APR (variable) per Head for Points, which includes the £15 monthly fee."
+    "notes": "\"No foreign exchange fees on card purchases\" for the first 60 months from account opening, then Lloyds' standard 2.95%. The card launched in October 2023, so nobody reaches 60 months before October 2028. Representative 55% APR (variable) per Head for Points, which includes the £15 monthly fee."
   }
 }

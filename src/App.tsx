@@ -14,7 +14,9 @@ import {
   getPreferences,
   listCards,
   listPlaces,
+  listPurchases,
   logPurchase,
+  type LoggedPurchase,
   rememberOwnPlace,
   rememberShop,
   saveSetup,
@@ -24,6 +26,7 @@ import { rank } from "./engine/rank.ts";
 import type { Catalogue, IsoDate, RankedCard, UserCard, UserPreferences } from "./engine/types.ts";
 import { choiceFor, goalFor, type GoalChoice } from "./goals.ts";
 import { todayLocal } from "./till.ts";
+import { withUsage } from "./usage.ts";
 
 type Screen = "goal" | "cards" | "finder" | "results";
 
@@ -81,16 +84,19 @@ export default function App() {
   const [ranking, setRanking] = useState<Ranking | null>(null);
   // Places the user has looked up, and the ones they typed themselves.
   const [places, setPlaces] = useState<Places>({ own: [], recent: [] });
+  // Purchases logged with "Paid with this", used to track each card's reward limits.
+  const [purchases, setPurchases] = useState<LoggedPurchase[]>([]);
 
   useEffect(() => {
     document.title = "Which card?";
     let cancelled = false;
-    Promise.all([fetchCatalogue(), listCards(), getPreferences(), listPlaces()])
-      .then(([catalogue, cards, preferences, savedPlaces]) => {
+    Promise.all([fetchCatalogue(), listCards(), getPreferences(), listPlaces(), listPurchases()])
+      .then(([catalogue, cards, preferences, savedPlaces, savedPurchases]) => {
         if (cancelled) return;
         const userCards = inCatalogue(catalogue, cards);
         setState({ status: "ready", saved: { catalogue, userCards, preferences } });
         setPlaces(placesFor(catalogue, savedPlaces));
+        setPurchases(savedPurchases);
         setDraft(draftFrom({ preferences, userCards }));
         setScreen(userCards.length > 0 ? "finder" : "goal");
       })
@@ -177,7 +183,7 @@ export default function App() {
         foreignCurrency: request.foreign,
         date,
       },
-      userCards: saved.userCards,
+      userCards: withUsage(catalogue, saved.userCards, purchases, date),
       preferences: saved.preferences,
     });
     setRanking({ request, date, results });
@@ -204,7 +210,7 @@ export default function App() {
   };
 
   const paidWith = async ({ request, date }: Ranking, result: RankedCard) => {
-    await logPurchase({
+    const logged = await logPurchase({
       date,
       amountPence: request.amountPence,
       ...(request.shopId && { shopId: request.shopId }),
@@ -217,6 +223,7 @@ export default function App() {
       rewardUnits: result.rewardUnits,
       valuePence: result.valuePence,
     });
+    setPurchases((all) => [...all, logged]);
   };
 
   let page;

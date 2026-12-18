@@ -54,7 +54,8 @@
       },
       "cap": {
         "maxUnits": 20,
-        "period": "month"
+        "period": "month",
+        "sharedId": "chase-everyday-cashback"
       },
       "priority": 10,
       "verification": {
