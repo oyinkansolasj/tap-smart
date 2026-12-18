@@ -100,5 +100,51 @@
       "lastVerified": "2026-11-17",
       "notes": "Value depends heavily on the redemption. ~1p is the common rule of thumb."
     }
+  },
+  {
+    "id": "cashback",
+    "name": "Cashback",
+    "kind": "cash",
+    "defaultPencePerUnit": 100,
+    "userAdjustable": false,
+    "verification": {
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://monzo.com/features/travel",
+        "https://www.starlingbank.com/travel/"
+      ],
+      "lastVerified": "2026-12-15",
+      "notes": "For cards that earn nothing on everyday spending, so their reward is always £0."
+    }
+  },
+  {
+    "id": "chase-cashback",
+    "name": "Chase Cashback",
+    "kind": "cash",
+    "defaultPencePerUnit": 100,
+    "userAdjustable": false,
+    "verification": {
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://www.chase.co.uk/gb/en/cashback/"
+      ],
+      "lastVerified": "2026-12-15",
+      "notes": "Paid into the Chase rewards balance the month after a qualifying month."
+    }
+  },
+  {
+    "id": "barclaycard-cashback",
+    "name": "Barclaycard Cashback",
+    "kind": "cash",
+    "defaultPencePerUnit": 100,
+    "userAdjustable": false,
+    "verification": {
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://www.barclaycard.co.uk/personal/credit-cards/barclaycard-rewards"
+      ],
+      "lastVerified": "2026-12-15",
+      "notes": "Credited to the statement once a year, or on request."
+    }
   }
 ]

@@ -1,0 +1,39 @@
+{
+  "id": "barclaycard-rewards",
+  "issuer": "barclaycard",
+  "name": "Barclaycard Rewards Credit Card",
+  "aliases": ["Barclays"],
+  "network": "visa",
+  "type": "credit",
+  "currencyId": "barclaycard-cashback",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 0
+  },
+  "representativeAprPercent": 28.9,
+  "foreignTransactionFeePercent": 0,
+  "rules": [
+    {
+      "id": "barclaycard-rewards-everywhere",
+      "description": "0.25% cashback on everyday spending",
+      "match": {},
+      "earn": {
+        "type": "percent",
+        "percent": 0.25
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": ["https://www.barclaycard.co.uk/personal/credit-cards/barclaycard-rewards"],
+        "lastVerified": "2026-12-15",
+        "notes": "No cashback on balance or money transfers, cash, buying currency, or gambling."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": ["https://www.barclaycard.co.uk/personal/credit-cards/barclaycard-rewards", "https://barclaycard.co.uk/personal/credit-cards/summary-box/barclaycard-rewards/primary"],
+    "lastVerified": "2026-12-18",
+    "notes": "\"No fees abroad\", representative 28.9% APR (variable). Visa (Barclays cards help page). No annual fee. Summary box: no non-sterling transaction fees on purchases."
+  }
+}

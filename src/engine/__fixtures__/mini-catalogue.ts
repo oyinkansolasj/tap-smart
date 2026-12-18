@@ -14,6 +14,11 @@ const testOnly: Verification = {
 export const miniCatalogue: Catalogue = {
   builtOn: '2026-01-01',
   version: 'test0001',
+  issuers: [
+    { id: 'amex', name: 'American Express', shortName: 'Amex', colour: '#286a79' },
+    { id: 'natwest', name: 'NatWest', colour: '#564088' },
+    { id: 'revolut', name: 'Revolut', colour: '#202328', markColour: '#ebeee9' },
+  ],
   currencies: [
     {
       id: 'natwest-rewards',

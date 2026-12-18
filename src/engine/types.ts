@@ -115,7 +115,8 @@ export interface MinimumSpendRequirement {
 
 // Cards
 
-export type CardIssuer = 'natwest' | 'revolut' | 'amex';
+// A bank's id, e.g. "natwest". The banks are listed in catalogue/issuers.json.
+export type CardIssuer = string;
 export type CardNetwork = 'visa' | 'mastercard' | 'amex';
 export type CardType = 'credit' | 'debit';
 
@@ -141,6 +142,18 @@ export interface Card {
   minimumSpend?: MinimumSpendRequirement;
   foreignTransactionFeePercent: number;
   verification: Verification;
+}
+
+// A bank or card company, and how it looks on screen.
+export interface Issuer {
+  id: CardIssuer;
+  name: string;
+  // Shown on the small card picture when the full name is too long, e.g. "Amex".
+  shortName?: string;
+  // Card picture colour, e.g. "#286a79".
+  colour: string;
+  // Colour of the letter badge on "Your cards", if different from the card colour.
+  markColour?: string;
 }
 
 // Shops
@@ -198,6 +211,7 @@ export interface Catalogue {
   // Short code made from the rules, currencies and shops. It changes whenever any of them change
   // (and only then), so two phones showing the same code are using exactly the same rules.
   version: string;
+  issuers: Issuer[];
   currencies: RewardCurrency[];
   cards: Card[];
   shops: Shop[];

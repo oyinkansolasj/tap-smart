@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CardsScreen } from './CardsScreen.tsx';
-import { realCards as cards } from '../test/realCatalogue.ts';
+import { realCards as cards, realCatalogue } from '../test/realCatalogue.ts';
 
 afterEach(cleanup);
 
@@ -21,6 +21,7 @@ function Harness({ onSave = () => {}, onDates = () => {}, today = TODAY }: Harne
   return (
     <CardsScreen
       cards={cards}
+      issuers={realCatalogue.issuers}
       walletIds={walletIds}
       onChange={setWalletIds}
       openedOn={openedOn}
@@ -121,7 +122,7 @@ describe('the card search', () => {
 
   it('says when a card is not supported yet', async () => {
     const user = open();
-    await user.type(search(), 'monzo');
+    await user.type(search(), 'lloyds');
     expect(screen.getByText("We don't support that card yet.")).toBeTruthy();
   });
 });

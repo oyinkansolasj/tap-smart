@@ -16,5 +16,5 @@ export async function fetchCatalogue(): Promise<Catalogue> {
 function isCatalogue(data: unknown): data is Catalogue {
   if (typeof data !== 'object' || data === null) return false;
   const c = data as Record<string, unknown>;
-  return typeof c.builtOn === 'string' && Array.isArray(c.currencies) && Array.isArray(c.cards) && Array.isArray(c.shops);
+  return typeof c.builtOn === 'string' && Array.isArray(c.issuers) && Array.isArray(c.currencies) && Array.isArray(c.cards) && Array.isArray(c.shops);
 }

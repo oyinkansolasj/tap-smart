@@ -234,6 +234,7 @@ export default function App() {
     page = (
       <CardsScreen
         cards={catalogue.cards}
+        issuers={catalogue.issuers}
         walletIds={draft.walletIds}
         onChange={(walletIds) => setDraft({ ...draft, walletIds })}
         openedOn={draft.openedOn}

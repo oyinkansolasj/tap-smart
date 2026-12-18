@@ -2,18 +2,26 @@
 
 import { useState } from "react";
 import { earlierThanListed, hasIntroOffer, MONTH_NAMES, openedOnFor, YEARS_LISTED } from "../cardDates.ts";
-import { addToWallet, BANK_NAMES, cardKind, isPlan, searchCards } from "../cardSearch.ts";
-import type { Card, CardIssuer, IsoDate } from "../engine/types.ts";
+import { addToWallet, cardKind, isPlan, issuerFor, searchCards } from "../cardSearch.ts";
+import type { Card, IsoDate, Issuer } from "../engine/types.ts";
 import { todayLocal } from "../till.ts";
 import { Icon, Shell } from "./Shell.tsx";
 
-// Brand colours for the banks the Figma design has. Other banks get the default mark colour.
-const MARK_CLASSES: Partial<Record<CardIssuer, string>> = { natwest: "natwest", revolut: "revolut" };
+// Dark text on light badges (e.g. Revolut's), white on dark ones.
+function isLight(hex: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160;
+}
 
-function BrandMark({ issuer }: { issuer: CardIssuer }) {
+function BrandMark({ issuer }: { issuer: Issuer }) {
+  const background = issuer.markColour ?? issuer.colour;
   return (
-    <span className={`brand-mark ${MARK_CLASSES[issuer] ?? ""}`} aria-hidden="true">
-      {BANK_NAMES[issuer][0]}
+    <span
+      className="brand-mark"
+      aria-hidden="true"
+      style={{ background, color: isLight(background) ? "#0d110f" : "#ffffff" }}
+    >
+      {issuer.name[0]}
     </span>
   );
 }
@@ -90,6 +98,7 @@ function CardDateField({
 
 export function CardsScreen({
   cards,
+  issuers,
   walletIds,
   onChange,
   openedOn,
@@ -102,8 +111,9 @@ export function CardsScreen({
   saving,
   error,
 }: {
-  // Every card in the catalogue.
+  // Every card in the catalogue, and the banks they're from.
   cards: Card[];
+  issuers: Issuer[];
   // The ids of the user's cards, in the order they were added.
   walletIds: string[];
   onChange: (walletIds: string[]) => void;
@@ -125,7 +135,7 @@ export function CardsScreen({
   const wallet = walletIds
     .map((id) => cards.find((card) => card.id === id))
     .filter((card): card is Card => card !== undefined);
-  const results = searchCards(cards, query);
+  const results = searchCards(cards, issuers, query);
 
   const add = (card: Card) => {
     const { walletIds: next, replaced } = addToWallet(cards, walletIds, card.id);
@@ -154,7 +164,7 @@ export function CardsScreen({
             <ul className="wallet-list" aria-labelledby="your-cards-label">
               {wallet.map((card) => (
                 <li className="wallet-row" key={card.id}>
-                  <BrandMark issuer={card.issuer} />
+                  <BrandMark issuer={issuerFor(issuers, card.issuer)} />
                   <CardName card={card} />
                   <button
                     type="button"
@@ -202,7 +212,7 @@ export function CardsScreen({
               <ul className="search-results" aria-label="Search results">
                 {results.map((card) => (
                   <li className="wallet-row" key={card.id}>
-                    <BrandMark issuer={card.issuer} />
+                    <BrandMark issuer={issuerFor(issuers, card.issuer)} />
                     <CardName card={card} />
                     {walletIds.includes(card.id) ? (
                       <span className="added-tag">

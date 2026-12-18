@@ -1,0 +1,52 @@
+{
+  "id": "barclaycard-avios-plus",
+  "issuer": "barclaycard",
+  "name": "Barclaycard Avios Plus Credit Card",
+  "aliases": [
+    "Barclays",
+    "Avios"
+  ],
+  "network": "mastercard",
+  "type": "credit",
+  "currencyId": "avios",
+  "fees": {
+    "annualFeePence": 0,
+    "monthlyFeePence": 2000,
+    "feeNotes": "£20 a month."
+  },
+  "representativeAprPercent": 80.1,
+  "foreignTransactionFeePercent": 2.99,
+  "rules": [
+    {
+      "id": "barclaycard-avios-plus-everywhere",
+      "description": "1.5 Avios per £1 on eligible purchases",
+      "match": {},
+      "earn": {
+        "type": "per_pound",
+        "units": 1.5,
+        "perPounds": 1,
+        "rounding": "exact"
+      },
+      "priority": 0,
+      "verification": {
+        "status": "confirmed",
+        "sourceUrls": [
+          "https://www.barclaycard.co.uk/personal/credit-cards/avios-plus",
+          "https://www.barclaycard.co.uk/personal/avios"
+        ],
+        "lastVerified": "2026-12-15",
+        "notes": "Barclaycard rounds each purchase to the nearest £1. No Avios on cash, wire transfers or buying currency."
+      }
+    }
+  ],
+  "verification": {
+    "status": "confirmed",
+    "sourceUrls": [
+      "https://www.barclaycard.co.uk/personal/credit-cards/avios-plus",
+      "https://www.barclaycard.co.uk/personal/avios",
+      "https://www.barclaycard.co.uk/personal/credit-cards/acq-summary-box-avios"
+    ],
+    "lastVerified": "2026-12-18",
+    "notes": "Representative 80.1% APR (variable), which includes the £20 monthly fee; purchase rate 29.9%. Mastercard. Welcome offer (25,000 Avios after £3,000 in 3 months) and the £10,000 upgrade voucher aren't included. Non-sterling purchase fee 2.99% of the purchase, no minimum (summary box). Barclaycard may waive it if it has offered you a lower rate, which is rare."
+  }
+}

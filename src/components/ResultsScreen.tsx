@@ -3,13 +3,11 @@
 
 import { useState, type CSSProperties } from "react";
 import { hasIntroOffer, introEndMonth } from "../cardDates.ts";
+import { issuerFor } from "../cardSearch.ts";
 import type { Card, Catalogue, RankedCard, UserCard } from "../engine/types.ts";
 import { formatMoney, formatReward } from "../till.ts";
 import type { PurchaseRequest } from "./FinderScreen.tsx";
 import { Icon, Shell } from "./Shell.tsx";
-
-// Card picture colours from the Figma design. A bank without one gets a neutral colour.
-const CARD_COLOURS: Record<string, string> = { amex: "#286a79", natwest: "#564088", revolut: "#202328" };
 
 // The top card is only "Best value" when it beats every other card the shop takes, even at 0p: abroad,
 // a card with no fee that earns nothing still beats cards whose fee costs more than they earn.
@@ -108,6 +106,7 @@ export function ResultsScreen({
             const declined = result.acceptance === "no";
             const winner = index === 0 && best;
             const urls = termsUrls(result, card);
+            const issuer = issuerFor(catalogue.issuers, card.issuer);
             const intro = introNote(result, card, userCards.find((c) => c.cardId === card.id));
             return (
               <li
@@ -126,9 +125,9 @@ export function ResultsScreen({
                 <div
                   className="mini-card"
                   aria-hidden="true"
-                  style={{ "--card-color": CARD_COLOURS[card.issuer] ?? "#3a4540" } as CSSProperties}
+                  style={{ "--card-color": issuer.colour } as CSSProperties}
                 >
-                  <span>{card.issuer.toUpperCase()}</span>
+                  <span>{(issuer.shortName ?? issuer.name).toUpperCase()}</span>
                   <b>{(card.plan ?? card.type).toUpperCase()}</b>
                   {card.plan && <i>{card.type.toUpperCase()}</i>}
                 </div>

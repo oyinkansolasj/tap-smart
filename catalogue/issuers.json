@@ -1,0 +1,9 @@
+[
+  { "id": "amex", "name": "American Express", "shortName": "Amex", "colour": "#286a79" },
+  { "id": "barclaycard", "name": "Barclaycard", "colour": "#00668f" },
+  { "id": "chase", "name": "Chase", "colour": "#1a5fa8" },
+  { "id": "monzo", "name": "Monzo", "colour": "#e8483b" },
+  { "id": "natwest", "name": "NatWest", "colour": "#564088" },
+  { "id": "revolut", "name": "Revolut", "colour": "#202328", "markColour": "#ebeee9" },
+  { "id": "starling", "name": "Starling", "colour": "#5b2fc0" }
+]
