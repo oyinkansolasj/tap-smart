@@ -7,6 +7,7 @@ import { CatalogueContext } from "./catalogueContext.ts";
 import { fetchCatalogue } from "./catalogue.ts";
 import { CardsScreen } from "./components/CardsScreen.tsx";
 import { FinderScreen, type OwnPlace, type PurchaseRequest, type RecentPlace } from "./components/FinderScreen.tsx";
+import { InstallBanner } from "./components/InstallBanner.tsx";
 import { GoalScreen } from "./components/GoalScreen.tsx";
 import { ResultsScreen } from "./components/ResultsScreen.tsx";
 import { SavingsScreen } from "./components/SavingsScreen.tsx";
@@ -341,5 +342,10 @@ export default function App() {
       />
     );
   }
-  return <CatalogueContext.Provider value={catalogue}>{page}</CatalogueContext.Provider>;
+  return (
+    <CatalogueContext.Provider value={catalogue}>
+      {page}
+      {screen === "finder" && <InstallBanner />}
+    </CatalogueContext.Provider>
+  );
 }

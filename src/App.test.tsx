@@ -374,6 +374,27 @@ describe('My savings', () => {
   });
 });
 
+describe('add to home screen', () => {
+  it('shows the banner on "Which card?" only, not during setup or in My wallet', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
+    const banner = () => screen.queryByRole('complementary', { name: 'Add to your home screen' });
+    const user = userEvent.setup();
+    render(<App />);
+    await goalHeading();
+    expect(banner()).toBeNull();
+
+    cleanup();
+    await addCard({ cardId: 'chase-current-account' });
+    render(<App />);
+    await finderHeading();
+    expect(banner()).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /My wallet/ }));
+    await screen.findByRole('heading', { name: 'My wallet' });
+    expect(banner()).toBeNull();
+    vi.restoreAllMocks();
+  });
+});
+
 describe('deleting all data', () => {
   it('wipes cards, purchases and places from the device and starts setup again', async () => {
     await addCard({ cardId: 'chase-current-account' });

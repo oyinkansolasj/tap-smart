@@ -12,6 +12,9 @@ import '@fontsource/manrope/latin-700.css'
 import '@fontsource/manrope/latin-800.css'
 import './index.css'
 import App from './App.tsx'
+import { listenForInstall } from './install.ts'
+
+listenForInstall()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
